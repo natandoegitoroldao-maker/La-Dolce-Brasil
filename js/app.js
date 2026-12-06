@@ -296,6 +296,7 @@ async function fetchFlavors() {
     const resp = await fetch(
       `${CONFIG.SUPABASE_URL}/rest/v1/flavors?select=id,name,description,is_available,stock_units,sort_order&order=sort_order.asc,name.asc`,
       {
+        cache: "no-store",
         headers: {
           apikey: CONFIG.SUPABASE_ANON_KEY,
           Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
@@ -306,7 +307,13 @@ async function fetchFlavors() {
     if (!resp.ok) throw new Error("Falha ao buscar sabores.");
 
     const data = await resp.json();
-    state.flavors = Array.isArray(data) ? data : [];
+    state.flavors = Array.isArray(data)
+      ? data.map((f) => ({
+          ...f,
+          is_available: Boolean(f.is_available),
+          stock_units: Number(f.stock_units ?? 0),
+        }))
+      : [];
     state.flavorsLoaded = true;
     state.flavorsError = false;
   } catch (err) {
@@ -317,6 +324,9 @@ async function fetchFlavors() {
 
   renderAvailableFlavorsStrip();
   renderProducts();
+  if (state.flavorModal.productId) {
+    renderFlavorModalContent();
+  }
 }
 
 function renderAvailableFlavorsStrip() {
@@ -1644,6 +1654,13 @@ function init() {
   document.getElementById("retry-pix-btn").addEventListener("click", () => {
     closePixModal();
     openCheckoutDrawer();
+  });
+
+  // Recarrega sabores automaticamente ao voltar para a aba da loja (ex: após editar no /admin.html)
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      fetchFlavors();
+    }
   });
 
   // Tecla ESC

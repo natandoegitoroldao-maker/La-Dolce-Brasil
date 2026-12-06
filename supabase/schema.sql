@@ -19,6 +19,13 @@ CREATE TABLE IF NOT EXISTS public.flavors (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Garante colunas unificadas caso a tabela public.flavors já exista de uma versão anterior
+ALTER TABLE public.flavors
+  ADD COLUMN IF NOT EXISTS is_available BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE public.flavors
+  ADD COLUMN IF NOT EXISTS stock_units INTEGER NOT NULL DEFAULT 0;
+
 COMMENT ON TABLE public.flavors IS 'Sabores artesanais de 60g disponíveis na La Dolce Brasil com controle de estoque em unidades.';
 
 -- Sabores iniciais (inseridos apenas se ainda não existirem)
@@ -278,6 +285,10 @@ BEGIN
       UPDATE public.flavors
       SET
         stock_units = GREATEST(0, stock_units - v_flavor_row.total_units),
+        is_available = CASE
+          WHEN GREATEST(0, stock_units - v_flavor_row.total_units) > 0 THEN is_available
+          ELSE false
+        END,
         updated_at = now()
       WHERE id = v_flavor_row.flavor_id
       RETURNING stock_units INTO v_new_stock;

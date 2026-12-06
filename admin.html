@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#4A1C11" />
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <meta name="theme-color" content="#4D1E11">
   <meta name="robots" content="noindex, nofollow" />
   <title>Painel Admin · La Dolce Brasil</title>
 
@@ -746,17 +749,21 @@
     async function loadFlavors(silent = false) {
       const { data, error } = await sb
         .from("flavors")
-        .select("*")
+        .select("id, name, description, is_available, stock_units, sort_order")
         .order("sort_order", { ascending: true })
         .order("name", { ascending: true });
 
       if (error) {
         console.error("[Admin] Erro ao carregar sabores:", error);
-        if (!silent) showToast("Erro ao carregar sabores.");
+        if (!silent) showToast(`Erro ao carregar sabores: ${error.message}`);
         return;
       }
 
-      adminState.flavors = data || [];
+      adminState.flavors = (data || []).map((f) => ({
+        ...f,
+        is_available: Boolean(f.is_available),
+        stock_units: Number(f.stock_units ?? 0),
+      }));
       renderFlavors();
     }
 
@@ -865,11 +872,15 @@
 
       if (error) {
         console.error("[Admin] Erro ao alternar sabor:", error);
-        showToast("Erro ao atualizar sabor.");
+        showToast(`Erro ao atualizar sabor: ${error.message}`);
         return;
       }
 
-      showToast(`${flavor.name}: ${nextState ? "Ativado" : "Pausado"}`);
+      if (nextState && Number(flavor.stock_units || 0) === 0) {
+        showToast(`${flavor.name}: Ativado (adicione estoque para aparecer disponível)`);
+      } else {
+        showToast(`${flavor.name}: ${nextState ? "Ativado" : "Pausado"}`);
+      }
       await loadFlavors(true);
     }
 
@@ -878,20 +889,31 @@
       if (!flavor) return;
 
       const nextStock = Math.max(0, Number(flavor.stock_units || 0) + delta);
+      const nextAvailable = nextStock > 0;
+
       const { error } = await sb
         .from("flavors")
-        .update({ stock_units: nextStock, updated_at: new Date().toISOString() })
+        .update({
+          stock_units: nextStock,
+          is_available: nextAvailable,
+          updated_at: new Date().toISOString(),
+        })
         .eq("id", flavorId);
 
       if (error) {
         console.error("[Admin] Erro ao atualizar estoque:", error);
-        showToast("Erro ao atualizar estoque.");
+        showToast(`Erro ao atualizar estoque: ${error.message}`);
         return;
       }
 
       flavor.stock_units = nextStock;
+      flavor.is_available = nextAvailable;
       renderFlavors();
-      showToast(`${flavor.name}: ${nextStock} un. em estoque`);
+      showToast(
+        nextAvailable
+          ? `${flavor.name}: ${nextStock} un. (Ativo)`
+          : `${flavor.name}: 0 un. (Pausado)`,
+      );
     }
 
     async function deleteFlavor(flavorId) {
@@ -937,7 +959,7 @@
         id,
         name,
         description,
-        is_available: true,
+        is_available: stockUnits > 0,
         stock_units: stockUnits,
         sort_order: nextSort,
       });

@@ -273,7 +273,11 @@ Deno.serve(async (req: Request) => {
 
     const flavorMap = new Map<string, FlavorRow>();
     for (const row of flavorsRows as FlavorRow[]) {
-      flavorMap.set(row.id, row);
+      flavorMap.set(row.id, {
+        ...row,
+        is_available: Boolean(row.is_available),
+        stock_units: Number(row.stock_units ?? 0),
+      });
     }
 
     // --- D. Validação dos Itens, Sabores por Caixa e Estoque Total ---
