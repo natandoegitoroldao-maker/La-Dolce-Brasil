@@ -254,9 +254,12 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: addressResult.error }, 400);
     }
 
-    // --- C. Carrega sabores e estoque atual direto do PostgreSQL ---
+    // --- C. Carrega sabores e estoque atual direto do PostgreSQL (cliente admin) ---
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
-      auth: { persistSession: false },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
     });
 
     const { data: flavorsRows, error: flavorsError } = await supabase
@@ -264,9 +267,19 @@ Deno.serve(async (req: Request) => {
       .select("id, name, is_available, stock_units");
 
     if (flavorsError || !flavorsRows) {
-      console.error("[create-order] Erro ao carregar sabores:", flavorsError);
+      const errorMessage = flavorsError?.message || "Resposta vazia da tabela flavors.";
+      console.error("[create-order] Erro ao carregar sabores:", {
+        message: flavorsError?.message,
+        code: flavorsError?.code,
+        details: flavorsError?.details,
+        hint: flavorsError?.hint,
+      });
       return jsonResponse(
-        { error: "Não foi possível verificar o estoque de sabores. Tente novamente." },
+        {
+          error: `Não foi possível verificar o estoque de sabores: ${errorMessage}`,
+          code: flavorsError?.code ?? null,
+          details: flavorsError?.details ?? null,
+        },
         500,
       );
     }
@@ -462,7 +475,10 @@ Deno.serve(async (req: Request) => {
     if (insertError) {
       console.error("[create-order] Erro ao inserir pedido no Supabase:", insertError);
       return jsonResponse(
-        { error: "Não foi possível registrar seu pedido. Tente novamente." },
+        {
+          error: `Não foi possível registrar seu pedido: ${insertError.message}`,
+          code: insertError.code ?? null,
+        },
         500,
       );
     }

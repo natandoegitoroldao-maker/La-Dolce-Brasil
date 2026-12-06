@@ -43,6 +43,7 @@ ALTER TABLE public.flavors ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.flavors FROM anon, authenticated;
 GRANT SELECT ON TABLE public.flavors TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON TABLE public.flavors TO authenticated;
+GRANT ALL ON TABLE public.flavors TO service_role;
 
 DROP POLICY IF EXISTS "flavors_public_read" ON public.flavors;
 CREATE POLICY "flavors_public_read"
@@ -134,6 +135,7 @@ REVOKE ALL ON TABLE public.orders FROM anon, authenticated;
 
 -- Admin autenticado via Supabase Auth (/admin.html) pode visualizar e atualizar status dos pedidos.
 GRANT SELECT, UPDATE ON TABLE public.orders TO authenticated;
+GRANT ALL ON TABLE public.orders TO service_role;
 
 DROP POLICY IF EXISTS "orders_admin_select" ON public.orders;
 CREATE POLICY "orders_admin_select"
