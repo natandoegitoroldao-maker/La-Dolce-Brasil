@@ -1,21 +1,9 @@
-// ============================================================================
-// LA DOLCE BRASIL — Web App de Pedidos Mobile-First (GitHub Pages)
-// Segurança: ZERO chaves privadas neste arquivo. Apenas chaves públicas.
-// ============================================================================
 
-// ============================================================================
-// 1. CONFIGURAÇÃO CENTRAL (EDITE APENAS ESTE BLOCO PARA SUBIR HOJE)
-// ============================================================================
 const CONFIG = {
-  // URL do seu projeto Supabase
   SUPABASE_URL: "https://qsbqiqzrpjzkgebeiivn.supabase.co",
 
-  // Cole aqui sua chave pública (Publishable / anon key) do Supabase:
-  // Painel Supabase -> Project Settings -> API -> Project API keys -> anon / publishable
-  SUPABASE_ANON_KEY: "COLE_SUA_SUPABASE_ANON_KEY_AQUI",
-
-  // WhatsApp da loja no formato 55 + DDD + número (somente dígitos, sem + ou espaços)
-  STORE_WHATSAPP: "5521999999999",
+  SUPABASE_ANON_KEY: "sb_publishable_DyaWG5Jjk_2ybuekRgkvIw_C2dHrS67",
+  STORE_WHATSAPP: "5521995577207",
 
   // Bairros e taxas fixas de entrega
   // IMPORTANTE: Os IDs e valores abaixo são validados no servidor por segurança.
@@ -31,8 +19,8 @@ const CONFIG = {
       askNeighborhood: false,
     },
     {
-      id: "centro-luz",
-      label: "Centro / Luz (Nova Iguaçu)",
+      id: "centro-recreio",
+      label: "Centro / Recreio",
       subtitle: "Entrega rápida via Uber Entregas",
       fee: 8.0,
       requiresAddress: true,
@@ -40,7 +28,7 @@ const CONFIG = {
     },
     {
       id: "demais-bairros",
-      label: "Demais Bairros (Nova Iguaçu)",
+      label: "Demais Bairros",
       subtitle: "Informe o bairro abaixo · Envio via Uber Entregas",
       fee: 12.0,
       requiresAddress: true,
@@ -237,11 +225,10 @@ function renderProducts() {
                 <span class="inline-block text-[10px] font-semibold uppercase tracking-[0.12em] text-chocolate-sprinkle bg-chocolate/5 px-2 py-0.5 rounded-full">
                   ${escapeHTML(product.badge)}
                 </span>
-                ${
-                  hasItems
-                    ? `<span class="text-[11px] font-bold text-chocolate tabular-nums">${qty} na sacola</span>`
-                    : ""
-                }
+                ${hasItems
+        ? `<span class="text-[11px] font-bold text-chocolate tabular-nums">${qty} na sacola</span>`
+        : ""
+      }
               </div>
 
               <h3 class="mt-1.5 font-serifBrand text-[22px] font-semibold text-chocolate-ink leading-tight">
@@ -266,9 +253,8 @@ function renderProducts() {
             </span>
           </div>
 
-          ${
-            hasItems
-              ? `
+          ${hasItems
+        ? `
                 <div class="inline-flex items-center gap-1.5 bg-white border border-chocolate-border rounded-2xl p-1 shadow-xs">
                   <button
                     type="button"
@@ -293,7 +279,7 @@ function renderProducts() {
                   </button>
                 </div>
               `
-              : `
+        : `
                 <button
                   type="button"
                   data-action="increment"
@@ -304,7 +290,7 @@ function renderProducts() {
                   Adicionar
                 </button>
               `
-          }
+      }
         </div>
       </article>
     `;
@@ -433,11 +419,10 @@ function renderDeliveryZones() {
             <span class="block text-sm font-semibold text-chocolate-ink leading-tight">
               ${escapeHTML(zone.label)}
             </span>
-            ${
-              zone.subtitle
-                ? `<span class="block text-[11px] text-chocolate-muted mt-0.5">${escapeHTML(zone.subtitle)}</span>`
-                : ""
-            }
+            ${zone.subtitle
+        ? `<span class="block text-[11px] text-chocolate-muted mt-0.5">${escapeHTML(zone.subtitle)}</span>`
+        : ""
+      }
           </div>
         </div>
         <span class="text-xs font-bold ${zone.fee > 0 ? "text-chocolate" : "text-emerald-700"} whitespace-nowrap tabular-nums">
