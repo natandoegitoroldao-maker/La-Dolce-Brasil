@@ -155,6 +155,7 @@ CREATE POLICY "orders_admin_update"
 -- ============================================================================
 -- 4. RPC 1: POLLING DE STATUS DO PIX PELO UUID EXATO (SEM PII)
 -- ============================================================================
+DROP FUNCTION IF EXISTS public.get_order_status(UUID);
 CREATE OR REPLACE FUNCTION public.get_order_status(p_order_id UUID)
 RETURNS TABLE (
   id UUID,
@@ -186,6 +187,7 @@ GRANT EXECUTE ON FUNCTION public.get_order_status(UUID) TO anon, authenticated;
 --    Normaliza os dígitos no servidor e retorna APENAS short_id, data, itens
 --    (sabores), valor total, status e nome do bairro/zona.
 -- ============================================================================
+DROP FUNCTION IF EXISTS public.get_customer_orders(TEXT);
 CREATE OR REPLACE FUNCTION public.get_customer_orders(p_whatsapp TEXT)
 RETURNS TABLE (
   short_id TEXT,
@@ -240,6 +242,9 @@ GRANT EXECUTE ON FUNCTION public.get_customer_orders(TEXT) TO anon, authenticate
 -- 6. RPC 3: BAIXA ATÔMICA E IDEMPOTENTE DE ESTOQUE (CHAMADA PELO mp-webhook)
 --    Restrita exclusivamente à service_role (Edge Functions).
 -- ============================================================================
+DROP FUNCTION IF EXISTS public.decrement_flavor_stock(UUID);
+DROP FUNCTION IF EXISTS public.decrement_flavor_stock(TEXT, INTEGER);
+DROP FUNCTION IF EXISTS public.deduct_order_stock(UUID);
 CREATE OR REPLACE FUNCTION public.deduct_order_stock(p_order_id UUID)
 RETURNS JSONB
 LANGUAGE plpgsql
