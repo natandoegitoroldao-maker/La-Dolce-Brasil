@@ -124,6 +124,144 @@ function sanitizeText(value: unknown, maxLen: number): string {
   return value.replace(/\s+/g, " ").trim().slice(0, maxLen);
 }
 
+function escapeHtml(text: string): string {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function formatBRL(value: number): string {
+  return Number(value).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+function formatBrasiliaDateTime(date: Date): string {
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
+/**
+ * Envia notificação imediata de Novo Pedido para o Telegram do admin assim que
+ * o registro é inserido em public.orders. Nunca interrompe o fluxo do cliente.
+ */
+async function sendNewOrderTelegramNotification(params: {
+  shortId: string;
+  createdAt: Date;
+  customerName: string;
+  customerWhatsapp: string;
+  isPickup: boolean;
+  deliveryZoneLabel: string;
+  deliveryFee: number;
+  fullAddress: string;
+  complement: string;
+  reference: string;
+  notes: string;
+  items: Array<{
+    name: string;
+    quantity: number;
+    subtotal: number;
+    flavors: Array<{ name: string; units: number }>;
+  }>;
+  totalAmount: number;
+}): Promise<void> {
+  const telegramBotToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
+  const telegramChatId = Deno.env.get("TELEGRAM_CHAT_ID");
+
+  if (!telegramBotToken || !telegramChatId) {
+    console.warn(
+      "[create-order] Notificação Telegram ignorada: TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID ausente.",
+    );
+    return;
+  }
+
+  try {
+    const whatsappDigits = params.customerWhatsapp.replace(/\D/g, "");
+    const whatsappUrl = `https://wa.me/${whatsappDigits}`;
+    const feeLabel =
+      params.deliveryFee > 0 ? formatBRL(params.deliveryFee) : "Grátis";
+
+    const itemsLines = params.items
+      .map((item) => {
+        const flavorsText = item.flavors
+          .map((f) => `${f.units}x ${escapeHtml(f.name)}`)
+          .join(", ");
+        return `• <b>${item.quantity}x ${escapeHtml(item.name)}</b> (${flavorsText}) — ${formatBRL(item.subtotal)}`;
+      })
+      .join("\n");
+
+    const modalidadeLine = params.isPickup
+      ? `🏪 <b>Modalidade:</b> Retirada no Local (Grátis)`
+      : `🛵 <b>Modalidade:</b> Entrega — ${escapeHtml(params.deliveryZoneLabel)} (${feeLabel})`;
+
+    const extraNotesLines: string[] = [];
+    if (!params.isPickup && params.complement) {
+      extraNotesLines.push(`🏢 <b>Complemento:</b> ${escapeHtml(params.complement)}`);
+    }
+    if (!params.isPickup && params.reference) {
+      extraNotesLines.push(`📌 <b>Referência:</b> ${escapeHtml(params.reference)}`);
+    }
+    if (params.notes) {
+      extraNotesLines.push(`📝 <b>Observações:</b> ${escapeHtml(params.notes)}`);
+    }
+
+    const messageLines = [
+      `🍫 <b>NOVO PEDIDO — LA DOLCE BRASIL</b>`,
+      `🆔 Pedido: <b>#${escapeHtml(params.shortId)}</b> | 🕒 ${escapeHtml(formatBrasiliaDateTime(params.createdAt))}`,
+      `📌 Status: <b>⏳ Aguardando pagamento Pix</b>`,
+      ``,
+      `👤 <b>Cliente:</b> ${escapeHtml(params.customerName)}`,
+      `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
+      ``,
+      `📦 <b>Caixas e Sabores:</b>`,
+      itemsLines,
+      ``,
+      modalidadeLine,
+      ...extraNotesLines,
+      params.isPickup
+        ? `📍 <b>Local:</b> <code>Retirada no Local</code>`
+        : `📍 <b>Endereço completo:</b>\n<code>${escapeHtml(params.fullAddress)}</code>`,
+      ``,
+      `💰 <b>Valor Total:</b> <b>${formatBRL(params.totalAmount)}</b>`,
+    ];
+
+    const telegramEndpoint = `https://api.telegram.org/bot${telegramBotToken}/sendMessage`;
+    const response = await fetch(telegramEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: telegramChatId,
+        text: messageLines.join("\n"),
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      console.error(
+        `[create-order] Erro ao enviar Telegram (HTTP ${response.status}):`,
+        errorBody,
+      );
+      return;
+    }
+
+    console.log(
+      `[create-order] Notificação de novo pedido #${params.shortId} enviada ao Telegram.`,
+    );
+  } catch (err) {
+    console.error("[create-order] Exceção ao notificar Telegram:", err);
+  }
+}
+
 /**
  * Normaliza WhatsApp brasileiro para dígitos com DDI 55 (ex: 5521999998888).
  */
@@ -154,8 +292,14 @@ function buildSingleLineAddress(
     neighborhood?: unknown;
     reference?: unknown;
   },
+  rawFullAddress?: unknown,
 ): { fullAddress: string } | { error: string } {
-  if (!zone.requiresAddress) {
+  const isPickup =
+    !zone.requiresAddress ||
+    zone.id === "retirada" ||
+    zone.label === "Retirada no Local";
+
+  if (isPickup) {
     return { fullAddress: "Retirada no Local" };
   }
 
@@ -165,11 +309,19 @@ function buildSingleLineAddress(
   const neighborhood = sanitizeText(address?.neighborhood, 60);
   const reference = sanitizeText(address?.reference, 120);
 
-  if (street.length < 3) {
-    return { error: "Informe o nome da rua para entrega." };
-  }
-  if (number.length < 1) {
-    return { error: "Informe o número do endereço (ou 'S/N')." };
+  // Exige obrigatoriamente rua e número válidos (ou full_address completo com >= 5 caracteres)
+  const streetAndNumber = [street, number].filter(Boolean).join(", ").trim();
+  if (street.length < 3 || number.length < 1 || streetAndNumber.length < 5) {
+    const fallbackFull = sanitizeText(rawFullAddress, 280);
+    if (
+      fallbackFull.length >= 5 &&
+      fallbackFull.toLowerCase() !== "retirada no local" &&
+      !street &&
+      !number
+    ) {
+      return { fullAddress: fallbackFull };
+    }
+    return { error: "Informe o endereço completo (rua e número) para entrega." };
   }
 
   const bairroParte = neighborhood || zone.label;
@@ -180,6 +332,10 @@ function buildSingleLineAddress(
   let fullAddress = parts.join(" - ");
   if (reference) {
     fullAddress += ` (Ref: ${reference})`;
+  }
+
+  if (fullAddress.trim().length < 5) {
+    return { error: "Informe o endereço completo (rua e número) para entrega." };
   }
 
   return { fullAddress };
@@ -249,9 +405,24 @@ Deno.serve(async (req: Request) => {
             reference: payload.reference,
           };
 
-    const addressResult = buildSingleLineAddress(zone, addressInput);
+    const addressResult = buildSingleLineAddress(
+      zone,
+      addressInput,
+      payload.full_address,
+    );
     if ("error" in addressResult) {
       return jsonResponse({ error: addressResult.error }, 400);
+    }
+
+    const isPickup =
+      !zone.requiresAddress ||
+      zone.id === "retirada" ||
+      zone.label === "Retirada no Local";
+    if (!isPickup && (!addressResult.fullAddress || addressResult.fullAddress.trim().length < 5)) {
+      return jsonResponse(
+        { error: "Informe o endereço completo (rua e número) para entrega." },
+        400,
+      );
     }
 
     // --- C. Carrega sabores e estoque atual direto do PostgreSQL (cliente admin) ---
@@ -482,6 +653,23 @@ Deno.serve(async (req: Request) => {
         500,
       );
     }
+
+    // --- E.1 Notificação imediata no Telegram do admin (sem quebrar o checkout) ---
+    await sendNewOrderTelegramNotification({
+      shortId,
+      createdAt: new Date(),
+      customerName,
+      customerWhatsapp,
+      isPickup,
+      deliveryZoneLabel: zone.label,
+      deliveryFee,
+      fullAddress: addressResult.fullAddress,
+      complement: sanitizeText(addressInput?.complement, 80),
+      reference: sanitizeText(addressInput?.reference, 120),
+      notes: sanitizeText(payload.notes ?? payload.observations, 200),
+      items: validatedItems,
+      totalAmount,
+    });
 
     // --- F. Gera pagamento Pix no Mercado Pago ---
     const nameParts = customerName.split(" ");

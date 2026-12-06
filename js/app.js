@@ -817,6 +817,7 @@ function renderDeliveryZones() {
             type="radio"
             name="delivery_zone"
             value="${escapeHTML(zone.id)}"
+            required
             ${selected ? "checked" : ""}
             class="w-4 h-4 accent-[#4A1C11] shrink-0"
           />
@@ -841,12 +842,26 @@ function renderDeliveryZones() {
   updateAddressVisibility();
 }
 
+function isPickupZone(zone) {
+  return !zone || !zone.requiresAddress || zone.id === "retirada" || zone.label === "Retirada no Local";
+}
+
 function updateAddressVisibility() {
   const zone = getSelectedZone();
-  document.getElementById("address-fields-section").classList.toggle("hidden", !zone.requiresAddress);
-  document
-    .getElementById("neighborhood-wrapper")
-    .classList.toggle("hidden", !(zone.requiresAddress && zone.askNeighborhood));
+  const isDelivery = !isPickupZone(zone);
+  const needsNeighborhood = isDelivery && Boolean(zone.askNeighborhood);
+
+  document.getElementById("address-fields-section").classList.toggle("hidden", !isDelivery);
+  document.getElementById("neighborhood-wrapper").classList.toggle("hidden", !needsNeighborhood);
+
+  // Ativa/remove atributo HTML5 `required` conforme o modo de entrega
+  const streetInput = document.getElementById("input-street");
+  const numberInput = document.getElementById("input-number");
+  const neighborhoodInput = document.getElementById("input-neighborhood");
+
+  if (streetInput) streetInput.required = isDelivery;
+  if (numberInput) numberInput.required = isDelivery;
+  if (neighborhoodInput) neighborhoodInput.required = needsNeighborhood;
 }
 
 function updateCheckoutSummary() {
@@ -1002,20 +1017,38 @@ async function handleCheckoutSubmit(event) {
     return;
   }
 
-  if (zone.requiresAddress) {
+  const isPickup = isPickupZone(zone);
+  let fullAddressPreview = "Retirada no Local";
+
+  if (!isPickup) {
     if (zone.askNeighborhood && neighborhood.length < 2) {
-      showCheckoutError("Informe o nome do seu bairro.");
+      showCheckoutError("Informe o bairro e o endereço completo (rua e número) para entrega.");
+      showToast("Informe o bairro para entrega.");
       document.getElementById("input-neighborhood").focus();
       return;
     }
-    if (street.length < 3) {
-      showCheckoutError("Informe o nome da rua ou avenida.");
-      document.getElementById("input-street").focus();
+
+    const streetAndNumber = [street, number].filter(Boolean).join(", ").trim();
+    if (!street || street.length < 3 || !number || streetAndNumber.length < 5) {
+      showCheckoutError("Informe o endereço completo (rua e número) para entrega.");
+      showToast("Preencha rua e número para entrega.");
+      if (!street || street.length < 3) {
+        document.getElementById("input-street").focus();
+      } else {
+        document.getElementById("input-number").focus();
+      }
       return;
     }
-    if (number.length < 1) {
-      showCheckoutError("Informe o número do endereço (ou digite S/N).");
-      document.getElementById("input-number").focus();
+
+    const bairroParte = neighborhood || zone.label;
+    const parts = [`${street}, ${number}`];
+    if (complement) parts.push(complement);
+    parts.push(`${bairroParte} - RJ`);
+    fullAddressPreview = parts.join(" - ") + (reference ? ` (Ref: ${reference})` : "");
+
+    if (fullAddressPreview.trim().length < 5) {
+      showCheckoutError("Informe o endereço completo (rua e número) para entrega.");
+      document.getElementById("input-street").focus();
       return;
     }
   }
@@ -1036,6 +1069,7 @@ async function handleCheckoutSubmit(event) {
     customer_name: customerName,
     customer_whatsapp: whatsappDigits,
     delivery_zone: zone.id,
+    full_address: fullAddressPreview,
     address: {
       street,
       number,
