@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4A1C11" />
+  <meta name="description" content="La Dolce Brasil — Palha Italiana Artesanal. Peça online com pagamento rápido via Pix e entrega em Nova Iguaçu." />
+  <title>La Dolce Brasil · Palha Italiana Artesanal</title>
+
+  <!-- Google Fonts: Cormorant Garamond (Logotipo serifado fino) & Plus Jakarta Sans (UI moderna) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN (Zero build steps para GitHub Pages) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            chocolate: {
+              DEFAULT: '#4A1C11',
+              hover: '#632617',
+              gloss: '#6B2D1E',
+              sprinkle: '#8C4A32',
+              ink: '#1F1411',
+              muted: '#6E5D58',
+              card: '#FAF8F6',
+              border: '#EFEAE4',
+            }
+          },
+          fontFamily: {
+            serifBrand: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Estilos personalizados da marca -->
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="bg-white text-chocolate-ink font-sans antialiased selection:bg-chocolate/15 selection:text-chocolate">
+
+  <!-- ===================================================================== -->
+  <!-- HERO HEADER EM SVG — CALDA DE CHOCOLATE ORGÂNICA + LOGOTIPO LA DOLCE  -->
+  <!-- ===================================================================== -->
+  <header class="hero-header relative w-full overflow-hidden bg-white select-none">
+    <!-- Fundo SVG com onda diagonal/orgânica, brilho de calda e granulado -->
+    <svg
+      class="hero-wave-svg w-full block"
+      viewBox="0 0 1440 360"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <!-- Gradiente rico de calda de chocolate nobre -->
+        <linearGradient id="chocolateGlaze" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#532013" />
+          <stop offset="48%" stop-color="#4A1C11" />
+          <stop offset="100%" stop-color="#3E160D" />
+        </linearGradient>
+
+        <!-- Brilho especular suave na borda da calda -->
+        <linearGradient id="glazeHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#8C4A32" stop-opacity="0.55" />
+          <stop offset="50%" stop-color="#6B2D1E" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#8C4A32" stop-opacity="0.5" />
+        </linearGradient>
+
+        <!-- Sombra sutil sob a onda para profundidade sobre o branco puro -->
+        <filter id="waveShadow" x="-5%" y="-10%" width="110%" height="130%">
+          <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#4A1C11" flood-opacity="0.16" />
+        </filter>
+
+        <!-- Padrão de granulado artesanal (micro-traços orgânicos em múltiplos ângulos) -->
+        <pattern id="sprinklesPattern" width="180" height="140" patternUnits="userSpaceOnUse">
+          <rect x="18" y="22" width="13" height="2.4" rx="1.2" fill="#7A3A28" opacity="0.65" transform="rotate(28 18 22)" />
+          <rect x="64" y="14" width="11" height="2.2" rx="1.1" fill="#8C4A32" opacity="0.5" transform="rotate(-36 64 14)" />
+          <rect x="122" y="26" width="14" height="2.4" rx="1.2" fill="#6B2D1E" opacity="0.75" transform="rotate(62 122 26)" />
+          <rect x="158" y="42" width="10" height="2.2" rx="1.1" fill="#8C4A32" opacity="0.48" transform="rotate(-14 158 42)" />
+          <rect x="36" y="68" width="12" height="2.4" rx="1.2" fill="#8C4A32" opacity="0.52" transform="rotate(-52 36 68)" />
+          <rect x="88" y="56" width="13" height="2.3" rx="1.15" fill="#7A3A28" opacity="0.62" transform="rotate(14 88 56)" />
+          <rect x="138" y="80" width="11" height="2.2" rx="1.1" fill="#7A3A28" opacity="0.58" transform="rotate(-74 138 80)" />
+          <rect x="14" y="108" width="13" height="2.3" rx="1.15" fill="#6B2D1E" opacity="0.7" transform="rotate(42 14 108)" />
+          <rect x="74" y="104" width="12" height="2.2" rx="1.1" fill="#8C4A32" opacity="0.46" transform="rotate(-22 74 104)" />
+          <rect x="114" y="118" width="14" height="2.4" rx="1.2" fill="#7A3A28" opacity="0.6" transform="rotate(78 114 118)" />
+          <rect x="164" y="110" width="11" height="2.2" rx="1.1" fill="#6B2D1E" opacity="0.65" transform="rotate(-44 164 110)" />
+          <rect x="52" y="128" width="10" height="2.1" rx="1.05" fill="#7A3A28" opacity="0.55" transform="rotate(8 52 128)" />
+        </pattern>
+
+        <!-- Recorte da calda diagonal/orgânica -->
+        <clipPath id="waveClip">
+          <path d="M0,0 L1440,0 L1440,295 C1340,342 1235,336 1135,296 C1030,254 940,282 835,292 C718,303 632,248 518,266 C398,285 320,234 210,248 C122,259 55,244 0,218 Z" />
+        </clipPath>
+      </defs>
+
+      <!-- Corpo principal da calda de chocolate -->
+      <path
+        d="M0,0 L1440,0 L1440,295 C1340,342 1235,336 1135,296 C1030,254 940,282 835,292 C718,303 632,248 518,266 C398,285 320,234 210,248 C122,259 55,244 0,218 Z"
+        fill="url(#chocolateGlaze)"
+        filter="url(#waveShadow)"
+      />
+
+      <!-- Granulado aplicado apenas dentro da calda -->
+      <rect x="0" y="0" width="1440" height="360" fill="url(#sprinklesPattern)" clip-path="url(#waveClip)" />
+
+      <!-- Brilho orgânico de calda fresca na curvatura inferior -->
+      <path
+        d="M0,206 C58,232 124,246 212,235 C322,221 400,271 520,253 C634,235 720,290 837,279 C942,269 1032,241 1137,283 C1237,323 1342,328 1440,282"
+        fill="none"
+        stroke="url(#glazeHighlight)"
+        stroke-width="6"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
+
+      <!-- Micro brilho secundário sutil no topo esquerdo -->
+      <path
+        d="M0,34 C220,16 420,56 680,28 C940,0 1180,44 1440,22"
+        fill="none"
+        stroke="#6B2D1E"
+        stroke-width="3"
+        opacity="0.45"
+      />
+    </svg>
+
+    <!-- Logotipo centralizado sobre a calda -->
+    <div class="hero-brand-overlay absolute inset-0 flex flex-col items-center justify-center px-6 pb-8 pt-4 text-center">
+      <h1 class="brand-wordmark font-serifBrand text-white font-light tracking-[0.14em] uppercase leading-none" aria-label="La Dolce Brasil">
+        <span>LA&nbsp;D</span><span class="brand-o" aria-hidden="true">O</span><span>LCE</span>
+      </h1>
+      <p class="mt-2 font-sans text-white/95 text-[11px] sm:text-xs font-medium tracking-[0.38em] uppercase">
+        BRASIL
+      </p>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTEÚDO PRINCIPAL — MOBILE-FIRST                                     -->
+  <!-- ===================================================================== -->
+  <main class="max-w-lg mx-auto px-4 sm:px-5 pt-2 pb-32">
+
+    <!-- Faixa de confiança minimalista -->
+    <section class="text-center mb-7">
+      <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-chocolate-sprinkle">
+        Palha Italiana Artesanal
+      </p>
+      <h2 class="mt-1.5 font-serifBrand text-2xl sm:text-[28px] font-medium text-chocolate-ink tracking-tight">
+        Escolha suas delícias
+      </h2>
+      <div class="mt-3 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-chocolate-muted">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+          Produção artesanal no dia
+        </span>
+        <span class="text-chocolate-border">•</span>
+        <span>Pix instantâneo</span>
+        <span class="text-chocolate-border">•</span>
+        <span>Nova Iguaçu</span>
+      </div>
+    </section>
+
+    <!-- Alerta de configuração pendente (exibido apenas se SUPABASE_ANON_KEY não foi colada) -->
+    <div id="config-warning" class="hidden mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+      <strong class="font-semibold">Configuração pendente:</strong> cole sua <code class="font-mono bg-amber-100 px-1 rounded">SUPABASE_ANON_KEY</code> no topo de <code class="font-mono bg-amber-100 px-1 rounded">/js/app.js</code> para ativar o checkout Pix.
+    </div>
+
+    <!-- Lista de Produtos (renderizada dinamicamente via /js/app.js) -->
+    <section id="product-list" class="space-y-4" aria-label="Cardápio La Dolce Brasil">
+      <!-- Cards injetados pelo JS -->
+    </section>
+
+    <!-- Rodapé discreto da loja -->
+    <footer class="mt-10 pt-6 border-t border-chocolate-border text-center text-xs text-chocolate-muted space-y-2">
+      <p class="font-serifBrand text-base text-chocolate tracking-wider uppercase">
+        La Dolce Brasil
+      </p>
+      <p>
+        Dúvidas sobre sabores ou encomendas?
+        <a id="footer-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" class="font-semibold text-chocolate underline underline-offset-2 hover:text-chocolate-hover">
+          Fale no WhatsApp
+        </a>
+      </p>
+      <p class="text-[11px] text-chocolate-muted/75">
+        Pagamento 100% seguro via Pix · Confirmação automática
+      </p>
+    </footer>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- BARRA FLUTUANTE FIXA DA SACOLA (MOBILE-FIRST)                         -->
+  <!-- ===================================================================== -->
+  <div
+    id="floating-cart-bar"
+    class="floating-bar fixed bottom-0 left-0 right-0 z-30 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 pointer-events-none translate-y-full opacity-0 transition-all duration-300 ease-out"
+    aria-live="polite"
+  >
+    <div class="max-w-lg mx-auto pointer-events-auto">
+      <button
+        id="open-checkout-btn"
+        type="button"
+        class="w-full flex items-center justify-between gap-3 rounded-2xl bg-chocolate hover:bg-chocolate-hover active:scale-[0.99] text-white px-4 py-3.5 shadow-[0_12px_30px_-8px_rgba(74,28,17,0.45)] transition-all cursor-pointer"
+      >
+        <div class="flex items-center gap-3">
+          <span
+            id="cart-count-badge"
+            class="inline-flex items-center justify-center min-w-[28px] h-7 px-2 rounded-full bg-white/15 text-xs font-bold tabular-nums"
+          >
+            0
+          </span>
+          <div class="text-left leading-tight">
+            <span class="block text-[11px] text-white/75">Subtotal</span>
+            <span id="cart-subtotal-text" class="block text-sm sm:text-base font-bold tabular-nums">
+              R$ 0,00
+            </span>
+          </div>
+        </div>
+
+        <span class="inline-flex items-center gap-1.5 text-sm font-semibold">
+          Ver Sacola / Finalizar
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- GAVETA / DRAWER DE CHECKOUT RÁPIDO                                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="checkout-drawer-backdrop"
+    class="fixed inset-0 z-40 hidden bg-chocolate-ink/50 backdrop-blur-[2px] transition-opacity duration-200 opacity-0"
+    aria-hidden="true"
+  ></div>
+
+  <aside
+    id="checkout-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="checkout-title"
+    class="fixed inset-x-0 bottom-0 sm:inset-0 sm:m-auto z-50 hidden w-full sm:max-w-lg sm:h-fit max-h-[92dvh] flex-col rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl overflow-hidden transition-transform duration-300 ease-out translate-y-full sm:translate-y-4 sm:opacity-0"
+  >
+    <!-- Indicador de arraste (mobile) + Cabeçalho -->
+    <div class="shrink-0 bg-white border-b border-chocolate-border px-5 pt-3 pb-4">
+      <div class="w-10 h-1 rounded-full bg-chocolate-border mx-auto mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="checkout-title" class="font-serifBrand text-2xl font-semibold text-chocolate-ink leading-none">
+            Sua Sacola
+          </h3>
+          <p class="text-xs text-chocolate-muted mt-1">Revise os itens e informe a entrega</p>
+        </div>
+        <button
+          id="close-checkout-btn"
+          type="button"
+          aria-label="Fechar sacola"
+          class="w-10 h-10 rounded-full bg-chocolate-card hover:bg-chocolate-border/70 flex items-center justify-center text-chocolate-ink transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Corpo rolável do checkout -->
+    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-6 overscroll-contain">
+      <!-- Resumo editável dos itens -->
+      <div>
+        <h4 class="text-xs font-semibold uppercase tracking-[0.14em] text-chocolate-muted mb-2.5">
+          Itens selecionados
+        </h4>
+        <div id="drawer-cart-items" class="space-y-2.5">
+          <!-- Injetado pelo JS -->
+        </div>
+      </div>
+
+      <!-- Formulário do cliente e entrega -->
+      <form id="checkout-form" class="space-y-5" novalidate>
+        <!-- Seleção de Zona / Bairro de Entrega -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-[0.14em] text-chocolate-muted mb-2.5">
+            Forma / Bairro de Entrega
+          </label>
+          <div id="delivery-zones-container" class="space-y-2">
+            <!-- Opções injetadas pelo JS -->
+          </div>
+        </div>
+
+        <!-- Dados do Cliente -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-semibold uppercase tracking-[0.14em] text-chocolate-muted">
+            Seus dados
+          </h4>
+
+          <div>
+            <label for="input-name" class="block text-xs font-medium text-chocolate-ink mb-1">
+              Nome completo <span class="text-chocolate-sprinkle">*</span>
+            </label>
+            <input
+              id="input-name"
+              name="customer_name"
+              type="text"
+              autocomplete="name"
+              placeholder="Ex: Maria Clara Silva"
+              required
+              class="field-input w-full rounded-xl border border-chocolate-border bg-chocolate-card px-3.5 py-3 text-sm text-chocolate-ink placeholder:text-chocolate-muted/60 focus:border-chocolate focus:bg-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <div>
+            <label for="input-whatsapp" class="block text-xs font-medium text-chocolate-ink mb-1">
+              WhatsApp (com DDD) <span class="text-chocolate-sprinkle">*</span>
+            </label>
+            <input
+              id="input-whatsapp"
+              name="customer_whatsapp"
+              type="tel"
+              inputmode="tel"
+              autocomplete="tel"
+              placeholder="(21) 99999-9999"
+              required
+              class="field-input w-full rounded-xl border border-chocolate-border bg-chocolate-card px-3.5 py-3 text-sm text-chocolate-ink placeholder:text-chocolate-muted/60 focus:border-chocolate focus:bg-white focus:outline-none transition-colors"
+            />
+          </div>
+        </div>
+
+        <!-- Campos de Endereço (ocultos automaticamente se Retirada no Local) -->
+        <div id="address-fields-section" class="space-y-3">
+          <h4 class="text-xs font-semibold uppercase tracking-[0.14em] text-chocolate-muted">
+            Endereço de entrega
+          </h4>
+
+          <!-- Campo Bairro (exibido quando "Demais Bairros" está selecionado) -->
+          <div id="neighborhood-wrapper" class="hidden">
+            <label for="input-neighborhood" class="block text-xs font-medium text-chocolate-ink mb-1">
+              Nome do Bairro <span class="text-chocolate-sprinkle">*</span>
+            </label>
+            <input
+              id="input-neighborhood"
+              name="neighborhood"
+              type="text"
+              placeholder="Ex: Comendador Soares, Austin, Posse..."
+              class="field-input w-full rounded-xl border border-chocolate-border bg-chocolate-card px-3.5 py-3 text-sm text-chocolate-ink placeholder:text-chocolate-muted/60 focus:border-chocolate focus:bg-white focus:outline-none transition-colors"
+            />
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="col-span-2">
+              <label for="input-street" class="block text-xs font-medium text-chocolate-ink mb-1">
+                Rua / Avenida <span class="text-chocolate-sprinkle">*</span>
+              </label>
+              <input
+                id="input-street"
+                name="street"
+                type="text"
+                autocomplete="street-address"
+                placeholder="Ex: Av. Governador Amaral Peixoto"
+                class="field-input w-full rounded-xl border border-chocolate-border bg-chocolate-card px-3.5 py-3 text-sm text-chocolate-ink placeholder:text-chocolate-muted/60 focus:border-chocolate focus:bg-white focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div class="col-span-1">
+              <label for="input-number" class="block text-xs font-medium text-chocolate-ink mb-1">
+                Número <span class="text-chocolate-sprinkle">*</span>
+              </label>
+              <input
+                id="input-number"
+                name="number"
+                type="text"
+                inputmode="text"
+                placeholder="Ex: 142"
+                class="field-input w-full rounded-xl border border-chocolate-border bg-chocolate-card px-3.5 py-3 text-sm text-chocolate-ink placeholder:text-chocolate-muted/60 focus:border-chocolate focus:bg-white focus:outline-none transition-colors"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="input-complement" class="block text-xs font-medium text-chocolate-ink mb-1">
+                Complemento
+              </label>
+              <input
+                id="input-complement"
+                name="complement"
+                type="text"
+                placeholder="Ex: Apto 201, Bloco B, Casa 2"
+                class="field-input w-full rounded-xl border border-chocolate-border bg-chocolate-card px-3.5 py-3 text-sm text-chocolate-ink placeholder:text-chocolate-muted/60 focus:border-chocolate focus:bg-white focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label for="input-reference" class="block text-xs font-medium text-chocolate-ink mb-1">
+                Ponto de Referência
+              </label>
+              <input
+                id="input-reference"
+                name="reference"
+                type="text"
+                placeholder="Ex: Em frente à padaria"
+                class="field-input w-full rounded-xl border border-chocolate-border bg-chocolate-card px-3.5 py-3 text-sm text-chocolate-ink placeholder:text-chocolate-muted/60 focus:border-chocolate focus:bg-white focus:outline-none transition-colors"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Mensagem de erro de validação / API -->
+        <div
+          id="checkout-error"
+          role="alert"
+          class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+        ></div>
+      </form>
+    </div>
+
+    <!-- Rodapé fixo da gaveta com totais e botão Gerar Pix -->
+    <div class="shrink-0 bg-chocolate-card border-t border-chocolate-border px-5 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3">
+      <div class="space-y-1 text-xs text-chocolate-muted">
+        <div class="flex items-center justify-between">
+          <span>Subtotal dos itens</span>
+          <span id="summary-subtotal" class="font-medium text-chocolate-ink tabular-nums">R$ 0,00</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>Taxa de entrega</span>
+          <span id="summary-delivery" class="font-medium text-chocolate-ink tabular-nums">Grátis</span>
+        </div>
+        <div class="flex items-center justify-between pt-1.5 border-t border-chocolate-border/80 text-sm">
+          <span class="font-semibold text-chocolate-ink">Total no Pix</span>
+          <span id="summary-total" class="text-base font-bold text-chocolate tabular-nums">R$ 0,00</span>
+        </div>
+      </div>
+
+      <button
+        id="submit-order-btn"
+        type="submit"
+        form="checkout-form"
+        class="w-full flex items-center justify-center gap-2 rounded-2xl bg-chocolate hover:bg-chocolate-hover active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-base py-3.5 px-5 shadow-[0_8px_20px_-6px_rgba(74,28,17,0.45)] transition-all cursor-pointer"
+      >
+        <span id="submit-btn-text">Gerar Pix</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE PAGAMENTO PIX & CONFIRMAÇÃO EM TEMPO REAL                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="pix-modal-backdrop"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-chocolate-ink/60 backdrop-blur-[3px] p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pix-modal-title"
+  >
+    <div class="w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
+
+      <!-- Cabeçalho do modal Pix -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-chocolate-border">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-chocolate/10 text-chocolate font-bold text-xs">
+            PIX
+          </span>
+          <div>
+            <h3 id="pix-modal-title" class="text-sm font-bold text-chocolate-ink leading-tight">
+              Pagamento via Pix
+            </h3>
+            <p id="pix-order-short-id" class="text-[11px] text-chocolate-muted">
+              Pedido #—
+            </p>
+          </div>
+        </div>
+        <button
+          id="close-pix-modal-btn"
+          type="button"
+          aria-label="Fechar janela do Pix"
+          class="w-9 h-9 rounded-full bg-chocolate-card hover:bg-chocolate-border/70 flex items-center justify-center text-chocolate-ink transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Conteúdo rolável do modal -->
+      <div class="overflow-y-auto px-5 py-5">
+
+        <!-- ESTADO 1: AGUARDANDO PAGAMENTO PIX -->
+        <div id="pix-pending-view" class="text-center space-y-4">
+          <div>
+            <p class="text-xs text-chocolate-muted">Valor a pagar</p>
+            <p id="pix-amount-text" class="text-2xl font-bold text-chocolate tabular-nums mt-0.5">
+              R$ 0,00
+            </p>
+          </div>
+
+          <!-- Pílula de status com polling automático -->
+          <div class="inline-flex items-center gap-2 rounded-full bg-chocolate-card border border-chocolate-border px-3.5 py-1.5 text-xs text-chocolate-ink">
+            <span class="relative flex h-2.5 w-2.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+            </span>
+            <span>Aguardando pagamento</span>
+            <span id="pix-countdown" class="font-semibold text-chocolate tabular-nums">30:00</span>
+          </div>
+
+          <!-- QR Code -->
+          <div class="mx-auto w-56 h-56 rounded-2xl bg-chocolate-card border border-chocolate-border p-3 flex items-center justify-center">
+            <img
+              id="pix-qr-image"
+              src=""
+              alt="QR Code Pix para pagamento do pedido La Dolce Brasil"
+              class="w-full h-full object-contain rounded-lg"
+            />
+          </div>
+
+          <p class="text-xs text-chocolate-muted leading-relaxed">
+            Abra o app do seu banco, escaneie o QR Code ou copie o código abaixo em <strong>Pix Copia e Cola</strong>.
+          </p>
+
+          <!-- Código Copia e Cola + Botão Copiar -->
+          <div class="space-y-2.5">
+            <div class="rounded-xl bg-chocolate-card border border-chocolate-border px-3 py-2.5 text-left">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted mb-1">
+                Código Pix Copia e Cola
+              </p>
+              <p id="pix-code-preview" class="font-mono text-[11px] text-chocolate-ink truncate select-all"></p>
+            </div>
+
+            <button
+              id="copy-pix-btn"
+              type="button"
+              class="w-full flex items-center justify-center gap-2 rounded-2xl bg-chocolate hover:bg-chocolate-hover active:scale-[0.99] text-white font-semibold text-sm py-3.5 px-4 shadow-md transition-all cursor-pointer"
+            >
+              <svg id="copy-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span id="copy-pix-label">Copiar Código Pix</span>
+            </button>
+          </div>
+
+          <!-- Verificação manual discreta (além do polling automático a cada 5s) -->
+          <div class="pt-1">
+            <button
+              id="manual-check-btn"
+              type="button"
+              class="text-xs font-medium text-chocolate-muted hover:text-chocolate underline underline-offset-2 transition-colors cursor-pointer"
+            >
+              Já paguei — verificar agora
+            </button>
+            <p class="text-[11px] text-chocolate-muted/80 mt-1">
+              Esta tela atualiza automaticamente assim que o Pix é confirmado.
+            </p>
+          </div>
+        </div>
+
+        <!-- ESTADO 2: PEDIDO PAGO (CONFIRMAÇÃO INSTANTÂNEA) -->
+        <div id="pix-paid-view" class="hidden text-center space-y-5 py-2">
+          <div class="mx-auto w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center success-pop">
+            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+
+          <div class="space-y-1.5">
+            <h4 class="font-serifBrand text-2xl sm:text-[26px] font-semibold text-chocolate-ink leading-snug">
+              Pedido Pago! Já estamos preparando suas palhas.
+            </h4>
+            <p class="text-xs sm:text-sm text-chocolate-muted">
+              Seu pedido <strong id="paid-order-short-id" class="text-chocolate">#—</strong> foi confirmado e já chegou na nossa cozinha.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-4 text-left text-xs space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-chocolate-muted">Valor pago</span>
+              <span id="paid-order-total" class="font-bold text-chocolate tabular-nums">R$ 0,00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-chocolate-muted">Entrega</span>
+              <span id="paid-order-zone" class="font-medium text-chocolate-ink text-right">—</span>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <a
+              id="paid-whatsapp-btn"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm py-3.5 px-4 shadow-md transition-all"
+            >
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20.52 3.48A11.86 11.86 0 0012.04 0C5.47 0 .12 5.35.12 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.29-1.65a11.88 11.88 0 005.75 1.47h.01c6.57 0 11.92-5.35 11.92-11.92a11.85 11.85 0 00-3.45-8.42zM12.05 21.8h-.01a9.87 9.87 0 01-5.04-1.38l-.36-.21-3.73.98 1-3.64-.24-.37a9.87 9.87 0 01-1.52-5.26c0-5.46 4.44-9.9 9.91-9.9 2.65 0 5.13 1.03 7 2.9a9.83 9.83 0 012.9 7c0 5.46-4.45 9.88-9.91 9.88zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.08 4.5.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+              </svg>
+              Acompanhar pelo WhatsApp
+            </a>
+
+            <button
+              id="new-order-btn"
+              type="button"
+              class="w-full rounded-2xl border border-chocolate-border bg-chocolate-card hover:bg-chocolate-border/50 text-chocolate-ink font-medium text-sm py-3 px-4 transition-colors cursor-pointer"
+            >
+              Fazer novo pedido
+            </button>
+          </div>
+        </div>
+
+        <!-- ESTADO 3: PIX EXPIRADO OU CANCELADO -->
+        <div id="pix-expired-view" class="hidden text-center space-y-4 py-4">
+          <div class="mx-auto w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h4 class="font-serifBrand text-2xl font-semibold text-chocolate-ink">
+              Este código Pix expirou
+            </h4>
+            <p class="text-xs text-chocolate-muted mt-1">
+              Não se preocupe, nenhum valor foi cobrado. Você pode gerar um novo Pix agora mesmo.
+            </p>
+          </div>
+          <button
+            id="retry-pix-btn"
+            type="button"
+            class="w-full rounded-2xl bg-chocolate hover:bg-chocolate-hover text-white font-semibold text-sm py-3.5 px-4 transition-colors cursor-pointer"
+          >
+            Voltar à sacola e gerar novo Pix
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast discreto de feedback -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 rounded-full bg-chocolate-ink text-white text-xs font-medium px-4 py-2.5 shadow-lg"
+  ></div>
+
+  <!-- Lógica da aplicação (Vanilla ES6+ sem build step) -->
+  <script src="./js/app.js"></script>
+</body>
+</html>

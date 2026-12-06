@@ -1,0 +1,180 @@
+/* ============================================================================
+   LA DOLCE BRASIL — Estilos Personalizados & Identidade Visual
+   Paleta:
+     Fundo: #FFFFFF | Card: #FAF8F6 | Borda: #EFEAE4
+     Calda: #4A1C11 (hover #632617) | Brilho: #6B2D1E | Granulado: #8C4A32
+     Texto: #1F1411 | Secundário: #6E5D58
+   ============================================================================ */
+
+:root {
+  --bg-pure: #ffffff;
+  --bg-card: #faf8f6;
+  --border-soft: #efeae4;
+  --chocolate: #4a1c11;
+  --chocolate-hover: #632617;
+  --chocolate-gloss: #6b2d1e;
+  --chocolate-sprinkle: #8c4a32;
+  --text-main: #1f1411;
+  --text-muted: #6e5d58;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--bg-pure);
+  color: var(--text-main);
+  min-height: 100dvh;
+}
+
+/* ----------------------------------------------------------------------------
+   HERO HEADER — Onda de calda + Logotipo serifado com ponto central no "O"
+   ---------------------------------------------------------------------------- */
+.hero-header {
+  min-height: 188px;
+}
+
+.hero-wave-svg {
+  height: 196px;
+}
+
+@media (min-width: 640px) {
+  .hero-header {
+    min-height: 220px;
+  }
+  .hero-wave-svg {
+    height: 230px;
+  }
+}
+
+.brand-wordmark {
+  font-size: clamp(2.1rem, 8.5vw, 3.15rem);
+  font-weight: 300;
+  text-shadow: 0 2px 14px rgba(31, 20, 17, 0.25);
+}
+
+/* Assinatura visual da marca: ponto fino branco centralizado dentro da letra O */
+.brand-o {
+  position: relative;
+  display: inline-block;
+  letter-spacing: 0;
+  margin-right: 0.14em;
+}
+
+.brand-o::after {
+  content: "";
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: 0.085em;
+  height: 0.085em;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  transform: translate(-50%, -50%);
+}
+
+/* ----------------------------------------------------------------------------
+   CARDS DE PRODUTO & MICRO-INTERAÇÕES
+   ---------------------------------------------------------------------------- */
+.product-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.product-card.has-items {
+  border-color: rgba(140, 74, 50, 0.45);
+  box-shadow: 0 8px 24px -16px rgba(74, 28, 17, 0.28);
+}
+
+/* Ilustração minimalista artesanal (fallback elegante enquanto não houver foto real) */
+.product-art-thumb {
+  background: linear-gradient(145deg, #542114 0%, #3d150c 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.product-art-thumb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.16), transparent 60%);
+}
+
+/* Botões grandes de toque fácil (+ e -) */
+.qty-btn {
+  min-width: 40px;
+  min-height: 40px;
+  transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+}
+
+.qty-btn:active {
+  transform: scale(0.92);
+}
+
+/* Opções de zona de entrega (Radio cards mobile-first) */
+.zone-option {
+  border: 1.5px solid var(--border-soft);
+  background-color: var(--bg-card);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.zone-option.is-selected {
+  border-color: var(--chocolate);
+  background-color: #fdfbfa;
+}
+
+/* ----------------------------------------------------------------------------
+   ANIMAÇÕES SUAVES
+   ---------------------------------------------------------------------------- */
+@keyframes popIn {
+  0% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.success-pop {
+  animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes badgeBump {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.badge-bump {
+  animation: badgeBump 0.24s ease-out;
+}
+
+/* Trava scroll do fundo quando drawer ou modal estiver aberto */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Spinner leve em CSS puro para o botão "Gerar Pix" */
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 9999px;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

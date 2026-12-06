@@ -1,0 +1,15 @@
+# Arquivos sensíveis e credenciais locais (NUNCA subir para GitHub Pages público)
+password.txt
+.env
+.env.*
+*.key
+*.pem
+
+# Supabase CLI cache local
+supabase/.temp/
+
+# Sistema operacional / editor
+.DS_Store
+Thumbs.db
+
+password.txt
