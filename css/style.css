@@ -33,19 +33,19 @@ body {
    HERO HEADER — Onda de calda + Logotipo serifado com ponto central no "O"
    ---------------------------------------------------------------------------- */
 .hero-header {
-  min-height: 188px;
+  min-height: 184px;
 }
 
 .hero-wave-svg {
-  height: 196px;
+  height: 192px;
 }
 
 @media (min-width: 640px) {
   .hero-header {
-    min-height: 220px;
+    min-height: 214px;
   }
   .hero-wave-svg {
-    height: 230px;
+    height: 224px;
   }
 }
 
@@ -76,12 +76,25 @@ body {
 }
 
 /* ----------------------------------------------------------------------------
-   CARDS DE PRODUTO & MICRO-INTERAÇÕES
+   ABAS SUPERIORES (Cardápio / Meus Pedidos)
+   ---------------------------------------------------------------------------- */
+.nav-tab-btn {
+  color: var(--text-muted);
+}
+
+.nav-tab-btn.is-active {
+  background-color: var(--chocolate);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -4px rgba(74, 28, 17, 0.35);
+}
+
+/* ----------------------------------------------------------------------------
+   CARDS DE PRODUTO, SABORES & MICRO-INTERAÇÕES
    ---------------------------------------------------------------------------- */
 .product-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-soft);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .product-card.has-items {
@@ -89,7 +102,6 @@ body {
   box-shadow: 0 8px 24px -16px rgba(74, 28, 17, 0.28);
 }
 
-/* Ilustração minimalista artesanal (fallback elegante enquanto não houver foto real) */
 .product-art-thumb {
   background: linear-gradient(145deg, #542114 0%, #3d150c 100%);
   position: relative;
@@ -103,18 +115,27 @@ body {
   background: radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.16), transparent 60%);
 }
 
-/* Botões grandes de toque fácil (+ e -) */
+.flavor-row {
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-soft);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.flavor-row.is-picked {
+  border-color: rgba(74, 28, 17, 0.45);
+  background-color: #fdfbfa;
+}
+
 .qty-btn {
   min-width: 40px;
   min-height: 40px;
-  transition: background-color 0.15s ease, transform 0.1s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
 }
 
-.qty-btn:active {
+.qty-btn:active:not(:disabled) {
   transform: scale(0.92);
 }
 
-/* Opções de zona de entrega (Radio cards mobile-first) */
 .zone-option {
   border: 1.5px solid var(--border-soft);
   background-color: var(--bg-card);
@@ -127,21 +148,42 @@ body {
 }
 
 /* ----------------------------------------------------------------------------
+   TIMELINE DE STATUS ("Meus Pedidos")
+   ---------------------------------------------------------------------------- */
+.step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1.5px solid var(--border-soft);
+  background-color: #ffffff;
+  color: var(--text-muted);
+}
+
+.step-dot.is-done {
+  background-color: var(--chocolate);
+  border-color: var(--chocolate);
+  color: #ffffff;
+}
+
+.step-dot.is-current {
+  background-color: #059669;
+  border-color: #059669;
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18);
+}
+
+/* ----------------------------------------------------------------------------
    ANIMAÇÕES SUAVES
    ---------------------------------------------------------------------------- */
 @keyframes popIn {
-  0% {
-    transform: scale(0.75);
-    opacity: 0;
-  }
-  70% {
-    transform: scale(1.06);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
+  0% { transform: scale(0.75); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
 .success-pop {
@@ -158,12 +200,10 @@ body {
   animation: badgeBump 0.24s ease-out;
 }
 
-/* Trava scroll do fundo quando drawer ou modal estiver aberto */
 body.modal-open {
   overflow: hidden;
 }
 
-/* Spinner leve em CSS puro para o botão "Gerar Pix" */
 .btn-spinner {
   width: 16px;
   height: 16px;
@@ -174,7 +214,5 @@ body.modal-open {
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }

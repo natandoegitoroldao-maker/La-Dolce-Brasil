@@ -1,50 +1,52 @@
 // ============================================================================
-// LA DOLCE BRASIL — Edge Function: create-order
+// LA DOLCE BRASIL — Edge Function: create-order (v2: Sabores & Estoque)
 // Responsabilidade:
-//   1. Validar itens, quantidades, zona de entrega e dados do cliente.
-//   2. Recalcular preços e taxa de entrega NO SERVIDOR (trava anti-fraude).
-//   3. Persistir o pedido como 'pending' no Supabase.
-//   4. Gerar cobrança Pix no Mercado Pago (com expiração e idempotência).
-//   5. Retornar ao front-end apenas order_id, qr_code e qr_code_base64.
+//   1. Validar itens, sabores (unidades exatas de 60g), zona e dados do cliente.
+//   2. Validar NO SERVIDOR se os sabores estão ativos e têm stock_units suficientes.
+//   3. Recalcular preços e taxa de entrega NO SERVIDOR (trava anti-fraude).
+//   4. Persistir o pedido como 'pending' no Supabase.
+//   5. Gerar cobrança Pix no Mercado Pago (com expiração e idempotência).
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // ----------------------------------------------------------------------------
 // 1. CATÁLOGO OFICIAL (Fonte da Verdade no Servidor — Valores em CENTAVOS)
-//    Usamos centavos inteiros para evitar qualquer erro de ponto flutuante.
-//    Mantenha espelhado com /js/app.js no front-end.
 // ----------------------------------------------------------------------------
 interface CatalogProduct {
   id: string;
   name: string;
   description: string;
   priceCents: number;
+  unitsRequired: number; // Quantidade exata de unidades de 60g que o cliente escolhe
 }
 
 const CATALOG: Record<string, CatalogProduct> = {
   "fome-de-palha": {
     id: "fome-de-palha",
     name: "Fome de Palha",
-    description: "Unidade 120g / 2 unidades de 60g",
+    description: "2 unidades de 60g (120g)",
     priceCents: 1470, // R$ 14,70
+    unitsRequired: 2,
   },
   "caixa-degustacao": {
     id: "caixa-degustacao",
     name: "Caixa Degustação",
-    description: "Seleção especial La Dolce Brasil",
+    description: "4 unidades de 60g (240g)",
     priceCents: 2790, // R$ 27,90
+    unitsRequired: 4,
   },
   "caixa-mimo": {
     id: "caixa-mimo",
     name: "Caixa Mimo",
-    description: "Caixa presenteável artesanal",
+    description: "8 unidades de 60g (480g)",
     priceCents: 4790, // R$ 47,90
+    unitsRequired: 8,
   },
 };
 
 // ----------------------------------------------------------------------------
-// 2. ZONAS E TAXAS DE ENTREGA (Fonte da Verdade no Servidor — em CENTAVOS)
+// 2. ZONAS E TAXAS DE ENTREGA (Espelhado com /js/app.js — em CENTAVOS)
 // ----------------------------------------------------------------------------
 interface DeliveryZone {
   id: string;
@@ -60,22 +62,35 @@ const DELIVERY_ZONES: Record<string, DeliveryZone> = {
     feeCents: 0, // R$ 0,00
     requiresAddress: false,
   },
+  "centro-recreio": {
+    id: "centro-recreio",
+    label: "Centro / Recreio",
+    feeCents: 800, // R$ 8,00
+    requiresAddress: true,
+  },
   "centro-luz": {
     id: "centro-luz",
     label: "Centro / Luz (Nova Iguaçu)",
-    feeCents: 800, // R$ 8,00
+    feeCents: 800, // R$ 8,00 (alias de compatibilidade)
     requiresAddress: true,
   },
   "demais-bairros": {
     id: "demais-bairros",
-    label: "Demais Bairros (Nova Iguaçu)",
+    label: "Demais Bairros",
     feeCents: 1200, // R$ 12,00
     requiresAddress: true,
   },
 };
 
-// Limites operacionais anti-abuso
-const MAX_ITEMS_PER_PRODUCT = 50;
+interface FlavorRow {
+  id: string;
+  name: string;
+  is_available: boolean;
+  stock_units: number;
+}
+
+const MAX_ITEMS_PER_ORDER = 25;
+const MAX_QTY_PER_LINE = 20;
 const PIX_EXPIRATION_MINUTES = 30;
 
 // ----------------------------------------------------------------------------
@@ -110,17 +125,12 @@ function sanitizeText(value: unknown, maxLen: number): string {
 }
 
 /**
- * Normaliza WhatsApp brasileiro para dígitos com DDD (ex: 5521999998888).
- * Retorna null se inválido.
+ * Normaliza WhatsApp brasileiro para dígitos com DDI 55 (ex: 5521999998888).
  */
 function normalizeBrazilianWhatsapp(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
-  let digits = raw.replace(/\D/g, "");
+  let digits = raw.replace(/\D/g, "").replace(/^0+/, "");
 
-  // Remove zeros à esquerda (ex: 021...)
-  digits = digits.replace(/^0+/, "");
-
-  // Se já vier com DDI 55 (12 ou 13 dígitos), valida; senão adiciona 55
   if (digits.length === 10 || digits.length === 11) {
     digits = `55${digits}`;
   }
@@ -162,11 +172,10 @@ function buildSingleLineAddress(
     return { error: "Informe o número do endereço (ou 'S/N')." };
   }
 
-  // Ex: Rua Exemplo, 123 - Apto 201 - Centro / Luz, Nova Iguaçu - RJ (Ref: Em frente à padaria)
-  const bairroParte = neighborhood || zone.label.replace(/\s*\(Nova Iguaçu\)\s*/i, "");
+  const bairroParte = neighborhood || zone.label;
   const parts: string[] = [`${street}, ${number}`];
   if (complement) parts.push(complement);
-  parts.push(`${bairroParte}, Nova Iguaçu - RJ`);
+  parts.push(`${bairroParte} - RJ`);
 
   let fullAddress = parts.join(" - ");
   if (reference) {
@@ -180,7 +189,6 @@ function buildSingleLineAddress(
 // 4. HANDLER PRINCIPAL
 // ----------------------------------------------------------------------------
 Deno.serve(async (req: Request) => {
-  // Preflight CORS
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -190,7 +198,6 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    // Carrega variáveis de ambiente (nunca expostas ao front-end)
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const mpAccessToken = Deno.env.get("MP_ACCESS_TOKEN");
@@ -203,7 +210,6 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Parse do JSON de entrada
     let payload: Record<string, unknown>;
     try {
       payload = await req.json();
@@ -225,7 +231,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // --- B. Validação da Zona de Entrega (Anti-Fraude) ---
+    // --- B. Validação da Zona de Entrega ---
     const zoneKey = sanitizeText(payload.delivery_zone, 50);
     const zone = DELIVERY_ZONES[zoneKey];
     if (!zone) {
@@ -248,7 +254,29 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: addressResult.error }, 400);
     }
 
-    // --- C. Validação dos Itens e Recálculo do Total (Anti-Fraude) ---
+    // --- C. Carrega sabores e estoque atual direto do PostgreSQL ---
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+      auth: { persistSession: false },
+    });
+
+    const { data: flavorsRows, error: flavorsError } = await supabase
+      .from("flavors")
+      .select("id, name, is_available, stock_units");
+
+    if (flavorsError || !flavorsRows) {
+      console.error("[create-order] Erro ao carregar sabores:", flavorsError);
+      return jsonResponse(
+        { error: "Não foi possível verificar o estoque de sabores. Tente novamente." },
+        500,
+      );
+    }
+
+    const flavorMap = new Map<string, FlavorRow>();
+    for (const row of flavorsRows as FlavorRow[]) {
+      flavorMap.set(row.id, row);
+    }
+
+    // --- D. Validação dos Itens, Sabores por Caixa e Estoque Total ---
     const rawItems = payload.items;
     if (!Array.isArray(rawItems) || rawItems.length === 0) {
       return jsonResponse(
@@ -257,12 +285,22 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (rawItems.length > 20) {
+    if (rawItems.length > MAX_ITEMS_PER_ORDER) {
       return jsonResponse({ error: "Limite de itens por pedido excedido." }, 400);
     }
 
-    // Agrega quantidades caso o mesmo ID venha duplicado no payload
-    const quantityByProductId = new Map<string, number>();
+    const totalDemandByFlavor = new Map<string, number>();
+    let itemsSubtotalCents = 0;
+
+    const validatedItems: Array<{
+      id: string;
+      name: string;
+      quantity: number;
+      units_per_item: number;
+      unit_price: number;
+      subtotal: number;
+      flavors: Array<{ id: string; name: string; units: number }>;
+    }> = [];
 
     for (const rawItem of rawItems) {
       if (typeof rawItem !== "object" || rawItem === null) {
@@ -271,69 +309,137 @@ Deno.serve(async (req: Request) => {
 
       const itemObj = rawItem as Record<string, unknown>;
       const productId = sanitizeText(itemObj.id, 60);
-      const quantity = Number(itemObj.quantity);
+      const quantity = Number(itemObj.quantity ?? 1);
+      const product = CATALOG[productId];
 
-      if (!CATALOG[productId]) {
+      if (!product) {
         return jsonResponse(
           { error: `Produto desconhecido ou indisponível: ${productId}` },
           400,
         );
       }
 
-      if (
-        !Number.isInteger(quantity) ||
-        quantity < 1 ||
-        quantity > MAX_ITEMS_PER_PRODUCT
-      ) {
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY_PER_LINE) {
+        return jsonResponse(
+          { error: `Quantidade inválida para ${product.name}.` },
+          400,
+        );
+      }
+
+      // Valida seleção obrigatória de sabores (unidades de 60g)
+      const rawFlavors = itemObj.flavors;
+      if (!Array.isArray(rawFlavors) || rawFlavors.length === 0) {
         return jsonResponse(
           {
-            error: `Quantidade inválida para ${CATALOG[productId].name} (1 a ${MAX_ITEMS_PER_PRODUCT}).`,
+            error: `Selecione os ${product.unitsRequired} sabores de ${product.name} antes de finalizar.`,
           },
           400,
         );
       }
 
-      const nextQty = (quantityByProductId.get(productId) ?? 0) + quantity;
-      if (nextQty > MAX_ITEMS_PER_PRODUCT) {
+      // Agrega unidades por sabor dentro desta caixa
+      const boxFlavorsMap = new Map<string, number>();
+      let boxTotalUnits = 0;
+
+      for (const rf of rawFlavors) {
+        if (typeof rf !== "object" || rf === null) {
+          return jsonResponse({ error: "Formato de sabor inválido." }, 400);
+        }
+
+        const fObj = rf as Record<string, unknown>;
+        const flavorId = sanitizeText(fObj.id, 60);
+        const units = Number(fObj.units);
+
+        const flavorRecord = flavorMap.get(flavorId);
+        if (!flavorRecord) {
+          return jsonResponse(
+            { error: `Sabor não encontrado no cardápio: ${flavorId}` },
+            400,
+          );
+        }
+
+        if (!flavorRecord.is_available) {
+          return jsonResponse(
+            {
+              error: `O sabor "${flavorRecord.name}" está temporariamente pausado. Escolha outro sabor.`,
+            },
+            409,
+          );
+        }
+
+        if (!Number.isInteger(units) || units < 1 || units > product.unitsRequired) {
+          return jsonResponse(
+            { error: `Quantidade inválida para o sabor ${flavorRecord.name}.` },
+            400,
+          );
+        }
+
+        boxFlavorsMap.set(flavorId, (boxFlavorsMap.get(flavorId) ?? 0) + units);
+        boxTotalUnits += units;
+      }
+
+      // Garante que a soma de unidades de 60g bate EXATAMENTE com o tamanho do combo
+      if (boxTotalUnits !== product.unitsRequired) {
         return jsonResponse(
           {
-            error: `Quantidade máxima excedida para ${CATALOG[productId].name}.`,
+            error: `${product.name} exige exatamente ${product.unitsRequired} unidades de 60g (recebido: ${boxTotalUnits}).`,
           },
           400,
         );
       }
-      quantityByProductId.set(productId, nextQty);
+
+      // Acumula demanda total de estoque por sabor considerando a quantidade de caixas
+      const validatedFlavors = Array.from(boxFlavorsMap.entries()).map(
+        ([flavorId, units]) => {
+          const flavorRecord = flavorMap.get(flavorId)!;
+          const totalUnitsForLine = units * quantity;
+          totalDemandByFlavor.set(
+            flavorId,
+            (totalDemandByFlavor.get(flavorId) ?? 0) + totalUnitsForLine,
+          );
+          return {
+            id: flavorRecord.id,
+            name: flavorRecord.name,
+            units,
+          };
+        },
+      );
+
+      const subtotalCents = product.priceCents * quantity;
+      itemsSubtotalCents += subtotalCents;
+
+      validatedItems.push({
+        id: product.id,
+        name: product.name,
+        quantity,
+        units_per_item: product.unitsRequired,
+        unit_price: centsToDecimal(product.priceCents),
+        subtotal: centsToDecimal(subtotalCents),
+        flavors: validatedFlavors,
+      });
     }
 
-    // Recalcula subtotais usando EXCLUSIVAMENTE os preços do servidor
-    let itemsSubtotalCents = 0;
-    const validatedItems = Array.from(quantityByProductId.entries()).map(
-      ([productId, quantity]) => {
-        const product = CATALOG[productId];
-        const subtotalCents = product.priceCents * quantity;
-        itemsSubtotalCents += subtotalCents;
-
-        return {
-          id: product.id,
-          name: product.name,
-          quantity,
-          unit_price: centsToDecimal(product.priceCents),
-          subtotal: centsToDecimal(subtotalCents),
-        };
-      },
-    );
+    // Validação final de estoque (impede gerar Pix para sabor esgotado)
+    for (const [flavorId, demandedUnits] of totalDemandByFlavor.entries()) {
+      const flavorRecord = flavorMap.get(flavorId)!;
+      if (demandedUnits > flavorRecord.stock_units) {
+        const disponivelMsg =
+          flavorRecord.stock_units === 0
+            ? `O sabor "${flavorRecord.name}" esgotou agora há pouco.`
+            : `Estoque insuficiente para "${flavorRecord.name}" (disponível: ${flavorRecord.stock_units} un., solicitado: ${demandedUnits} un.).`;
+        return jsonResponse(
+          { error: `${disponivelMsg} Ajuste os sabores da sua sacola.` },
+          409,
+        );
+      }
+    }
 
     const deliveryFeeCents = zone.feeCents;
     const totalAmountCents = itemsSubtotalCents + deliveryFeeCents;
     const totalAmount = centsToDecimal(totalAmountCents);
     const deliveryFee = centsToDecimal(deliveryFeeCents);
 
-    // --- D. Cria o pedido no Supabase ANTES de chamar o Mercado Pago ---
-    // Evita "pedidos fantasma" caso o cliente pague e haja falha de gravação no banco.
-    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
-      auth: { persistSession: false },
-    });
-
+    // --- E. Persiste o pedido no Supabase ANTES de chamar o Mercado Pago ---
     const orderId = crypto.randomUUID();
     const shortId = orderId.split("-")[0].toUpperCase();
 
@@ -357,20 +463,12 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // --- E. Cria pagamento Pix na API do Mercado Pago ---
-    // Separa nome e sobrenome para o objeto payer exigido pelo MP
+    // --- F. Gera pagamento Pix no Mercado Pago ---
     const nameParts = customerName.split(" ");
     const firstName = nameParts[0];
     const lastName = nameParts.slice(1).join(" ") || "Cliente";
-
-    // IMPORTANTE: O e-mail do pagador no Mercado Pago NÃO pode ser igual ao e-mail
-    // da conta vendedora. Usamos um endereço técnico único por pedido.
     const payerEmail = `pedido.${shortId.toLowerCase()}@pedidos.ladolcebrasil.com.br`;
-
-    // URL automática do webhook apontando para a função mp-webhook no mesmo projeto Supabase
     const notificationUrl = `${supabaseUrl}/functions/v1/mp-webhook?source_news=webhooks`;
-
-    // Expiração do QR Code Pix (30 minutos)
     const expiresAt = new Date(
       Date.now() + PIX_EXPIRATION_MINUTES * 60 * 1000,
     ).toISOString();
@@ -399,7 +497,6 @@ Deno.serve(async (req: Request) => {
       headers: {
         Authorization: `Bearer ${mpAccessToken}`,
         "Content-Type": "application/json",
-        // Header obrigatório na API v1 do Mercado Pago para evitar cobranças duplicadas
         "X-Idempotency-Key": orderId,
       },
       body: JSON.stringify(mpBody),
@@ -413,8 +510,6 @@ Deno.serve(async (req: Request) => {
         mpResponse.status,
         JSON.stringify(mpData),
       );
-
-      // Marca o pedido pendente como cancelado para não poluir o banco
       await supabase
         .from("orders")
         .update({ status: "cancelled" })
@@ -447,21 +542,15 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Vincula o mp_payment_id ao pedido já salvo no Supabase
     const { error: updateError } = await supabase
       .from("orders")
       .update({ mp_payment_id: mpPaymentId })
       .eq("id", orderId);
 
     if (updateError) {
-      // Mesmo se este update falhar, o mp-webhook consegue localizar via external_reference (orderId)
-      console.error(
-        "[create-order] Aviso: falha ao gravar mp_payment_id:",
-        updateError,
-      );
+      console.error("[create-order] Aviso: falha ao gravar mp_payment_id:", updateError);
     }
 
-    // --- F. Retorna APENAS os dados necessários para o checkout no front-end ---
     return jsonResponse(
       {
         order_id: orderId,

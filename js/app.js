@@ -1,14 +1,17 @@
+// ============================================================================
+// LA DOLCE BRASIL — Web App de Pedidos Mobile-First (v2: Sabores + Meus Pedidos)
+// Segurança: ZERO chaves privadas neste arquivo. Apenas chaves públicas.
+// ============================================================================
 
+// ============================================================================
+// 1. CONFIGURAÇÃO CENTRAL
+// ============================================================================
 const CONFIG = {
   SUPABASE_URL: "https://qsbqiqzrpjzkgebeiivn.supabase.co",
-
   SUPABASE_ANON_KEY: "sb_publishable_DyaWG5Jjk_2ybuekRgkvIw_C2dHrS67",
   STORE_WHATSAPP: "5521995577207",
 
-  // Bairros e taxas fixas de entrega
-  // IMPORTANTE: Os IDs e valores abaixo são validados no servidor por segurança.
-  // Se adicionar/editar taxas aqui, espelhe em /supabase/functions/create-order/index.ts
-  // e rode: npx supabase functions deploy create-order --no-verify-jwt
+  // Bairros e taxas fixas de entrega (espelhados em /supabase/functions/create-order/index.ts)
   DELIVERY_ZONES: [
     {
       id: "retirada",
@@ -39,17 +42,16 @@ const CONFIG = {
 
 // ============================================================================
 // 2. CATÁLOGO OFICIAL (Espelhado em /supabase/functions/create-order/index.ts)
-//    Dica: Quando quiser adicionar fotos reais, basta preencher "image" com
-//    o caminho da foto (ex: "./img/fome-de-palha.jpg").
 // ============================================================================
 const PRODUCTS = [
   {
     id: "fome-de-palha",
     name: "Fome de Palha",
     badge: "Mais pedida",
-    weight: "120g · 2 un. de 60g",
+    weight: "120g · Escolha 2 unidades de 60g",
+    unitsRequired: 2,
     description:
-      "Nossa palha italiana artesanal clássica: brigadeiro cremoso de chocolate nobre com biscoito crocante, no ponto perfeito.",
+      "Nossa palha italiana artesanal no tamanho ideal para matar a vontade. Escolha até 2 sabores frescos.",
     price: 14.7,
     image: "",
   },
@@ -57,9 +59,10 @@ const PRODUCTS = [
     id: "caixa-degustacao",
     name: "Caixa Degustação",
     badge: "Ideal para dividir",
-    weight: "Seleção Artesanal",
+    weight: "240g · Escolha 4 unidades de 60g",
+    unitsRequired: 4,
     description:
-      "Curadoria especial das nossas palhas italianas fresquinhas produzidas no dia. Perfeita para saborear e compartilhar.",
+      "Perfeita para experimentar nossos sabores artesanais produzidos no dia e compartilhar.",
     price: 27.9,
     image: "",
   },
@@ -67,33 +70,90 @@ const PRODUCTS = [
     id: "caixa-mimo",
     name: "Caixa Mimo",
     badge: "Presenteável",
-    weight: "Edição Presente",
+    weight: "480g · Escolha 8 unidades de 60g",
+    unitsRequired: 8,
     description:
-      "Caixa sofisticada da La Dolce Brasil com seleção generosa de palhas artesanais para presentear ou se mimar.",
+      "Caixa sofisticada da La Dolce Brasil com 8 unidades de 60g montadas do seu jeito para presentear ou se mimar.",
     price: 47.9,
     image: "",
   },
+];
+
+// Metadados visuais dos status dos pedidos
+const ORDER_STATUS_META = {
+  pending: {
+    label: "Aguardando Pix",
+    badgeClass: "bg-amber-100 text-amber-900 border-amber-200",
+    stepIndex: -1,
+  },
+  paid: {
+    label: "Pago / Recebido",
+    badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-200",
+    stepIndex: 0,
+  },
+  preparing: {
+    label: "Em Preparo",
+    badgeClass: "bg-orange-100 text-orange-900 border-orange-200",
+    stepIndex: 1,
+  },
+  out_for_delivery: {
+    label: "Saiu para Entrega",
+    badgeClass: "bg-blue-100 text-blue-900 border-blue-200",
+    stepIndex: 2,
+  },
+  delivered: {
+    label: "Entregue",
+    badgeClass: "bg-emerald-600 text-white border-emerald-600",
+    stepIndex: 3,
+  },
+};
+
+const ORDER_STEPS = [
+  { key: "paid", shortLabel: "Pago" },
+  { key: "preparing", shortLabel: "Preparo" },
+  { key: "out_for_delivery", shortLabel: "Entrega" },
+  { key: "delivered", shortLabel: "Entregue" },
 ];
 
 // ============================================================================
 // 3. ESTADO DA APLICAÇÃO
 // ============================================================================
 const STORAGE_CUSTOMER_KEY = "ladolce_customer_v1";
-const POLL_INTERVAL_MS = 5000;
+const PIX_POLL_INTERVAL_MS = 5000;
+const ORDERS_REFRESH_INTERVAL_MS = 15000;
 
 const state = {
-  // Mapa { [productId]: quantity }
-  cart: {},
+  activeTab: "menu", // 'menu' | 'orders'
+  flavors: [], // [{ id, name, description, is_available, stock_units, sort_order }]
+  flavorsLoaded: false,
+  flavorsError: false,
+
+  // Sacola: cada entrada representa uma combinação única de caixa + sabores
+  // [{ key, productId, quantity, flavors: [{ id, name, units }] }]
+  cartItems: [],
   selectedZoneId: CONFIG.DELIVERY_ZONES[1]?.id || CONFIG.DELIVERY_ZONES[0].id,
   isSubmitting: false,
-  activeOrder: null, // { order_id, short_id, total_amount, expires_at, qr_code, qr_code_base64, zoneLabel, customerName }
+
+  // Modal de seleção de sabores ativo
+  flavorModal: {
+    productId: null,
+    selection: {}, // { [flavorId]: units }
+  },
+
+  // Pedido Pix ativo no modal
+  activeOrder: null,
   pollTimerId: null,
   countdownTimerId: null,
+
+  // Meus Pedidos
+  customerOrders: [],
+  lastLookupWhatsapp: "",
+  ordersRefreshTimerId: null,
   toastTimerId: null,
 };
 
 // ============================================================================
-// 4. UTILITÁRIOS DE FORMATAÇÃO E SEGURANÇA
+// 4. UTILITÁRIOS
 // ============================================================================
 function formatBRL(value) {
   return Number(value || 0).toLocaleString("pt-BR", {
@@ -112,7 +172,7 @@ function escapeHTML(str) {
 }
 
 function formatWhatsappMask(raw) {
-  const digits = raw.replace(/\D/g, "").slice(0, 11);
+  const digits = String(raw || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "").slice(0, 11);
   if (digits.length <= 2) return digits;
   if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
   if (digits.length <= 10) {
@@ -121,37 +181,34 @@ function formatWhatsappMask(raw) {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
 
+function formatOrderDate(isoString) {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  const now = new Date();
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  const time = date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (isToday) return `Hoje às ${time}`;
+  const day = date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  return `${day} às ${time}`;
+}
+
+function getProductById(productId) {
+  return PRODUCTS.find((p) => p.id === productId);
+}
+
+function getFlavorById(flavorId) {
+  return state.flavors.find((f) => f.id === flavorId);
+}
+
 function getSelectedZone() {
   return (
     CONFIG.DELIVERY_ZONES.find((z) => z.id === state.selectedZoneId) ||
     CONFIG.DELIVERY_ZONES[0]
   );
-}
-
-function getCartEntries() {
-  return PRODUCTS.filter((p) => (state.cart[p.id] || 0) > 0).map((product) => ({
-    product,
-    quantity: state.cart[product.id],
-    subtotal: Number((product.price * state.cart[product.id]).toFixed(2)),
-  }));
-}
-
-function getCartTotals() {
-  const entries = getCartEntries();
-  const totalItems = entries.reduce((sum, e) => sum + e.quantity, 0);
-  const itemsSubtotalCents = entries.reduce(
-    (sum, e) => sum + Math.round(e.product.price * 100) * e.quantity,
-    0,
-  );
-  const zone = getSelectedZone();
-  const deliveryFeeCents = Math.round(zone.fee * 100);
-
-  return {
-    totalItems,
-    itemsSubtotal: itemsSubtotalCents / 100,
-    deliveryFee: deliveryFeeCents / 100,
-    grandTotal: (itemsSubtotalCents + deliveryFeeCents) / 100,
-  };
 }
 
 function showToast(message) {
@@ -166,11 +223,131 @@ function showToast(message) {
   state.toastTimerId = setTimeout(() => {
     el.classList.remove("opacity-100", "translate-y-0");
     el.classList.add("opacity-0", "-translate-y-2");
-  }, 2400);
+  }, 2600);
+}
+
+// Calcula quantas unidades de cada sabor já estão reservadas na sacola do cliente
+function getReservedFlavorUnitsInCart() {
+  const reserved = {};
+  for (const item of state.cartItems) {
+    for (const f of item.flavors) {
+      reserved[f.id] = (reserved[f.id] || 0) + f.units * item.quantity;
+    }
+  }
+  return reserved;
+}
+
+// Estoque líquido disponível para o cliente adicionar mais unidades de um sabor
+function getAvailableStockForFlavor(flavorId) {
+  const flavor = getFlavorById(flavorId);
+  if (!flavor || !flavor.is_available) return 0;
+  const reserved = getReservedFlavorUnitsInCart()[flavorId] || 0;
+  return Math.max(0, flavor.stock_units - reserved);
+}
+
+// Soma total de unidades (60g) disponíveis entre todos os sabores ativos (descontando sacola)
+function getTotalAvailableUnits() {
+  return state.flavors
+    .filter((f) => f.is_available)
+    .reduce((sum, f) => sum + getAvailableStockForFlavor(f.id), 0);
+}
+
+function getCartTotals() {
+  let totalBoxes = 0;
+  let itemsSubtotalCents = 0;
+
+  for (const item of state.cartItems) {
+    const product = getProductById(item.productId);
+    if (!product) continue;
+    totalBoxes += item.quantity;
+    itemsSubtotalCents += Math.round(product.price * 100) * item.quantity;
+  }
+
+  const zone = getSelectedZone();
+  const deliveryFeeCents = Math.round(zone.fee * 100);
+
+  return {
+    totalBoxes,
+    itemsSubtotal: itemsSubtotalCents / 100,
+    deliveryFee: deliveryFeeCents / 100,
+    grandTotal: (itemsSubtotalCents + deliveryFeeCents) / 100,
+  };
+}
+
+function buildCartItemKey(productId, flavorsList) {
+  const sig = flavorsList
+    .slice()
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((f) => `${f.id}:${f.units}`)
+    .join(",");
+  return `${productId}|${sig}`;
+}
+
+function formatFlavorsInline(flavors) {
+  if (!Array.isArray(flavors) || flavors.length === 0) return "";
+  return flavors.map((f) => `${f.units}x ${f.name}`).join(" · ");
 }
 
 // ============================================================================
-// 5. RENDERIZAÇÃO DO CARDÁPIO E DA BARRA FLUTUANTE
+// 5. CARREGAMENTO DE SABORES E ESTOQUE AO VIVO (SUPABASE REST)
+// ============================================================================
+async function fetchFlavors() {
+  try {
+    const resp = await fetch(
+      `${CONFIG.SUPABASE_URL}/rest/v1/flavors?select=id,name,description,is_available,stock_units,sort_order&order=sort_order.asc,name.asc`,
+      {
+        headers: {
+          apikey: CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+        },
+      },
+    );
+
+    if (!resp.ok) throw new Error("Falha ao buscar sabores.");
+
+    const data = await resp.json();
+    state.flavors = Array.isArray(data) ? data : [];
+    state.flavorsLoaded = true;
+    state.flavorsError = false;
+  } catch (err) {
+    console.error("[La Dolce] Erro ao carregar sabores:", err);
+    state.flavorsError = true;
+    state.flavorsLoaded = true;
+  }
+
+  renderAvailableFlavorsStrip();
+  renderProducts();
+}
+
+function renderAvailableFlavorsStrip() {
+  const strip = document.getElementById("available-flavors-strip");
+  if (!strip) return;
+
+  if (state.flavorsError) {
+    strip.innerHTML = `<span class="text-[11px] text-amber-800">Não foi possível carregar os sabores. Recarregue a página.</span>`;
+    return;
+  }
+
+  const activeWithStock = state.flavors.filter((f) => f.is_available && f.stock_units > 0);
+  if (activeWithStock.length === 0) {
+    strip.innerHTML = `<span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-medium text-amber-900">Fornada esgotada no momento · Voltamos em breve!</span>`;
+    return;
+  }
+
+  strip.innerHTML = activeWithStock
+    .map(
+      (f) => `
+        <span class="inline-flex items-center gap-1 rounded-full bg-chocolate-card border border-chocolate-border px-2.5 py-0.5 text-[11px] font-medium text-chocolate-ink">
+          <span class="w-1.5 h-1.5 rounded-full bg-chocolate-sprinkle"></span>
+          ${escapeHTML(f.name)}
+        </span>
+      `,
+    )
+    .join("");
+}
+
+// ============================================================================
+// 6. RENDERIZAÇÃO DO CARDÁPIO E BARRA FLUTUANTE
 // ============================================================================
 function renderProductArtwork(product) {
   if (product.image) {
@@ -184,35 +361,47 @@ function renderProductArtwork(product) {
     `;
   }
 
-  // Miniatura sofisticada em SVG com estética de palha italiana artesanal
   return `
     <div class="product-art-thumb w-24 h-24 sm:w-28 sm:h-28 rounded-2xl shrink-0 flex items-center justify-center shadow-inner" aria-hidden="true">
       <svg class="w-16 h-16 relative z-10" viewBox="0 0 64 64" fill="none">
-        <!-- Cubos artesanais estilizados de palha italiana -->
         <rect x="10" y="24" width="24" height="22" rx="4" fill="#2F110A" stroke="#8C4A32" stroke-width="1.2" />
         <rect x="28" y="18" width="26" height="26" rx="4.5" fill="#4A1C11" stroke="#A66246" stroke-width="1.2" />
-        <!-- Fragmentos de biscoito crocante (marfim) -->
         <rect x="34" y="24" width="6" height="3.2" rx="1" fill="#F2E6DA" opacity="0.88" transform="rotate(-14 34 24)" />
         <rect x="43" y="31" width="5.5" height="3" rx="1" fill="#EFEAE4" opacity="0.82" transform="rotate(18 43 31)" />
         <rect x="33" y="35" width="5" height="2.8" rx="1" fill="#F2E6DA" opacity="0.78" transform="rotate(8 33 35)" />
         <rect x="16" y="31" width="5" height="2.6" rx="1" fill="#EFEAE4" opacity="0.72" transform="rotate(-22 16 31)" />
         <rect x="20" y="38" width="4.5" height="2.4" rx="1" fill="#F2E6DA" opacity="0.65" transform="rotate(12 20 38)" />
-        <!-- Pó de açúcar / toque sutil -->
         <circle cx="48" cy="24" r="1" fill="#FFFFFF" opacity="0.6" />
         <circle cx="38" cy="29" r="0.9" fill="#FFFFFF" opacity="0.5" />
-        <circle cx="24" cy="28" r="0.9" fill="#FFFFFF" opacity="0.45" />
       </svg>
     </div>
   `;
+}
+
+function getBoxCountInCartForProduct(productId) {
+  return state.cartItems
+    .filter((item) => item.productId === productId)
+    .reduce((sum, item) => sum + item.quantity, 0);
 }
 
 function renderProducts() {
   const container = document.getElementById("product-list");
   if (!container) return;
 
+  const totalAvailUnits = getTotalAvailableUnits();
+
   container.innerHTML = PRODUCTS.map((product) => {
-    const qty = state.cart[product.id] || 0;
-    const hasItems = qty > 0;
+    const inCartQty = getBoxCountInCartForProduct(product.id);
+    const hasItems = inCartQty > 0;
+    const canFulfill = !state.flavorsLoaded || totalAvailUnits >= product.unitsRequired;
+
+    const btnLabel = !state.flavorsLoaded
+      ? "Carregando..."
+      : !canFulfill
+        ? "Estoque insuficiente"
+        : hasItems
+          ? `+ Montar outra (${product.unitsRequired} un.)`
+          : `Escolher ${product.unitsRequired} sabores`;
 
     return `
       <article class="product-card ${hasItems ? "has-items" : ""} rounded-3xl p-4 sm:p-5">
@@ -225,16 +414,17 @@ function renderProducts() {
                 <span class="inline-block text-[10px] font-semibold uppercase tracking-[0.12em] text-chocolate-sprinkle bg-chocolate/5 px-2 py-0.5 rounded-full">
                   ${escapeHTML(product.badge)}
                 </span>
-                ${hasItems
-        ? `<span class="text-[11px] font-bold text-chocolate tabular-nums">${qty} na sacola</span>`
-        : ""
-      }
+                ${
+                  hasItems
+                    ? `<span class="text-[11px] font-bold text-chocolate tabular-nums">${inCartQty} na sacola</span>`
+                    : ""
+                }
               </div>
 
               <h3 class="mt-1.5 font-serifBrand text-[22px] font-semibold text-chocolate-ink leading-tight">
                 ${escapeHTML(product.name)}
               </h3>
-              <p class="text-[11px] font-medium text-chocolate-sprinkle mt-0.5">
+              <p class="text-[11px] font-semibold text-chocolate-sprinkle mt-0.5">
                 ${escapeHTML(product.weight)}
               </p>
               <p class="text-xs text-chocolate-muted leading-relaxed mt-1.5">
@@ -244,7 +434,6 @@ function renderProducts() {
           </div>
         </div>
 
-        <!-- Rodapé do card: Preço + Botões grandes de toque fácil -->
         <div class="mt-4 pt-3.5 border-t border-chocolate-border/80 flex items-center justify-between gap-3">
           <div>
             <span class="block text-[10px] uppercase tracking-wider text-chocolate-muted">Preço</span>
@@ -253,44 +442,14 @@ function renderProducts() {
             </span>
           </div>
 
-          ${hasItems
-        ? `
-                <div class="inline-flex items-center gap-1.5 bg-white border border-chocolate-border rounded-2xl p-1 shadow-xs">
-                  <button
-                    type="button"
-                    data-action="decrement"
-                    data-product-id="${escapeHTML(product.id)}"
-                    aria-label="Remover uma unidade de ${escapeHTML(product.name)}"
-                    class="qty-btn rounded-xl bg-chocolate-card hover:bg-chocolate-border/70 text-chocolate font-bold text-lg flex items-center justify-center cursor-pointer"
-                  >
-                    −
-                  </button>
-                  <span class="min-w-[28px] text-center text-sm font-bold text-chocolate-ink tabular-nums">
-                    ${qty}
-                  </span>
-                  <button
-                    type="button"
-                    data-action="increment"
-                    data-product-id="${escapeHTML(product.id)}"
-                    aria-label="Adicionar uma unidade de ${escapeHTML(product.name)}"
-                    class="qty-btn rounded-xl bg-chocolate hover:bg-chocolate-hover text-white font-bold text-lg flex items-center justify-center cursor-pointer"
-                  >
-                    +
-                  </button>
-                </div>
-              `
-        : `
-                <button
-                  type="button"
-                  data-action="increment"
-                  data-product-id="${escapeHTML(product.id)}"
-                  class="qty-btn inline-flex items-center gap-1.5 rounded-2xl bg-chocolate hover:bg-chocolate-hover text-white text-sm font-semibold px-5 py-2.5 shadow-sm cursor-pointer"
-                >
-                  <span class="text-base leading-none">+</span>
-                  Adicionar
-                </button>
-              `
-      }
+          <button
+            type="button"
+            data-open-flavor-modal="${escapeHTML(product.id)}"
+            ${!canFulfill || !state.flavorsLoaded ? "disabled" : ""}
+            class="qty-btn inline-flex items-center gap-1.5 rounded-2xl bg-chocolate hover:bg-chocolate-hover disabled:bg-chocolate-border disabled:text-chocolate-muted disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold px-4 py-2.5 shadow-sm cursor-pointer"
+          >
+            ${escapeHTML(btnLabel)}
+          </button>
         </div>
       </article>
     `;
@@ -302,18 +461,19 @@ function updateFloatingBar(animateBadge = false) {
   const badge = document.getElementById("cart-count-badge");
   const subtotalText = document.getElementById("cart-subtotal-text");
 
-  const { totalItems, itemsSubtotal } = getCartTotals();
+  const { totalBoxes, itemsSubtotal } = getCartTotals();
 
-  badge.textContent = String(totalItems);
+  badge.textContent = String(totalBoxes);
   subtotalText.textContent = formatBRL(itemsSubtotal);
 
   if (animateBadge) {
     badge.classList.remove("badge-bump");
-    void badge.offsetWidth; // força reflow para reiniciar animação
+    void badge.offsetWidth;
     badge.classList.add("badge-bump");
   }
 
-  if (totalItems > 0) {
+  const shouldShow = totalBoxes > 0 && state.activeTab === "menu";
+  if (shouldShow) {
     bar.classList.remove("translate-y-full", "opacity-0");
     bar.classList.add("translate-y-0", "opacity-100");
   } else {
@@ -322,76 +482,313 @@ function updateFloatingBar(animateBadge = false) {
   }
 }
 
-function updateCartQuantity(productId, delta) {
-  const current = state.cart[productId] || 0;
-  const next = Math.max(0, Math.min(50, current + delta));
+// ============================================================================
+// 7. MODAL DE SELEÇÃO DE SABORES POR UNIDADE (60g)
+// ============================================================================
+function getFlavorModalSelectedCount() {
+  return Object.values(state.flavorModal.selection).reduce((sum, n) => sum + n, 0);
+}
 
-  if (next === 0) {
-    delete state.cart[productId];
-  } else {
-    state.cart[productId] = next;
-  }
+async function openFlavorModal(productId) {
+  const product = getProductById(productId);
+  if (!product) return;
 
-  renderProducts();
-  updateFloatingBar(true);
+  state.flavorModal.productId = productId;
+  state.flavorModal.selection = {};
 
-  // Se o drawer estiver aberto, sincroniza em tempo real
-  if (isCheckoutOpen()) {
-    if (getCartTotals().totalItems === 0) {
-      closeCheckoutDrawer();
-    } else {
-      renderDrawerCartItems();
-      updateCheckoutSummary();
-    }
+  document.getElementById("flavor-modal-title").textContent = `${product.name} · ${formatBRL(product.price)}`;
+
+  const modal = document.getElementById("flavor-modal-backdrop");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  document.body.classList.add("modal-open");
+
+  renderFlavorModalContent();
+
+  // Atualiza o estoque silenciosamente em tempo real ao abrir o modal
+  await fetchFlavors();
+  if (state.flavorModal.productId === productId) {
+    renderFlavorModalContent();
   }
 }
 
+function closeFlavorModal() {
+  state.flavorModal.productId = null;
+  state.flavorModal.selection = {};
+
+  const modal = document.getElementById("flavor-modal-backdrop");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  if (!isCheckoutOpen() && !isPixModalOpen()) {
+    document.body.classList.remove("modal-open");
+  }
+}
+
+function renderFlavorModalContent() {
+  const product = getProductById(state.flavorModal.productId);
+  if (!product) return;
+
+  const required = product.unitsRequired;
+  const selectedTotal = getFlavorModalSelectedCount();
+  const remainingSlots = Math.max(0, required - selectedTotal);
+
+  // Progresso
+  const progressLabel = document.getElementById("flavor-progress-label");
+  const progressBar = document.getElementById("flavor-progress-bar");
+  const clearBtn = document.getElementById("clear-flavors-btn");
+  const confirmBtn = document.getElementById("confirm-flavors-btn");
+
+  const pct = Math.min(100, Math.round((selectedTotal / required) * 100));
+  progressBar.style.width = `${pct}%`;
+
+  if (selectedTotal === required) {
+    progressLabel.textContent = `Pronto! ${selectedTotal} de ${required} selecionadas`;
+    progressBar.classList.remove("bg-chocolate");
+    progressBar.classList.add("bg-emerald-600");
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = `Adicionar à Sacola — ${formatBRL(product.price)}`;
+  } else {
+    progressLabel.textContent = `${selectedTotal} de ${required} selecionadas`;
+    progressBar.classList.remove("bg-emerald-600");
+    progressBar.classList.add("bg-chocolate");
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = `Escolha mais ${remainingSlots} ${remainingSlots === 1 ? "unidade" : "unidades"}`;
+  }
+
+  clearBtn.classList.toggle("hidden", selectedTotal === 0);
+
+  // Lista de sabores ativos
+  const listEl = document.getElementById("flavor-modal-list");
+  const visibleFlavors = state.flavors.filter((f) => f.is_available);
+
+  if (visibleFlavors.length === 0) {
+    listEl.innerHTML = `
+      <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-6 text-center text-xs text-chocolate-muted">
+        Nenhum sabor disponível no momento. Tente novamente em breve.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = visibleFlavors
+    .map((flavor) => {
+      const picked = state.flavorModal.selection[flavor.id] || 0;
+      const availableStock = getAvailableStockForFlavor(flavor.id);
+      const isOutOfStock = availableStock <= 0;
+      const canAddMore = !isOutOfStock && remainingSlots > 0 && picked < availableStock;
+
+      let stockBadge = "";
+      if (isOutOfStock) {
+        stockBadge = `<span class="inline-block rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-[10px] font-semibold text-red-700">Esgotado</span>`;
+      } else if (availableStock <= 5) {
+        stockBadge = `<span class="inline-block rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Restam ${availableStock} un.</span>`;
+      } else {
+        stockBadge = `<span class="text-[10px] font-medium text-chocolate-muted">${availableStock} un. disponíveis</span>`;
+      }
+
+      return `
+        <div class="flavor-row ${picked > 0 ? "is-picked" : ""} ${isOutOfStock ? "opacity-60" : ""} rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-sm font-bold text-chocolate-ink leading-tight">${escapeHTML(flavor.name)}</p>
+              ${stockBadge}
+            </div>
+            ${
+              flavor.description
+                ? `<p class="text-[11px] text-chocolate-muted leading-snug mt-1">${escapeHTML(flavor.description)}</p>`
+                : ""
+            }
+          </div>
+
+          <div class="inline-flex items-center gap-1.5 bg-white border border-chocolate-border rounded-xl p-1 shrink-0">
+            <button
+              type="button"
+              data-flavor-action="dec"
+              data-flavor-id="${escapeHTML(flavor.id)}"
+              ${picked === 0 ? "disabled" : ""}
+              aria-label="Remover 1 unidade de ${escapeHTML(flavor.name)}"
+              class="qty-btn rounded-lg bg-chocolate-card hover:bg-chocolate-border/70 disabled:opacity-35 text-chocolate font-bold text-lg flex items-center justify-center cursor-pointer"
+            >
+              −
+            </button>
+            <span class="min-w-[24px] text-center text-sm font-bold text-chocolate-ink tabular-nums">
+              ${picked}
+            </span>
+            <button
+              type="button"
+              data-flavor-action="inc"
+              data-flavor-id="${escapeHTML(flavor.id)}"
+              ${!canAddMore ? "disabled" : ""}
+              aria-label="Adicionar 1 unidade de ${escapeHTML(flavor.name)}"
+              class="qty-btn rounded-lg bg-chocolate hover:bg-chocolate-hover disabled:bg-chocolate-border disabled:text-chocolate-muted text-white font-bold text-lg flex items-center justify-center cursor-pointer"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function adjustFlavorModalUnit(flavorId, delta) {
+  const product = getProductById(state.flavorModal.productId);
+  if (!product) return;
+
+  const current = state.flavorModal.selection[flavorId] || 0;
+  const selectedTotal = getFlavorModalSelectedCount();
+  const availableStock = getAvailableStockForFlavor(flavorId);
+
+  if (delta > 0) {
+    if (selectedTotal >= product.unitsRequired) return;
+    if (current >= availableStock) {
+      showToast("Limite de estoque atingido para este sabor.");
+      return;
+    }
+    state.flavorModal.selection[flavorId] = current + 1;
+  } else if (delta < 0 && current > 0) {
+    const next = current - 1;
+    if (next === 0) {
+      delete state.flavorModal.selection[flavorId];
+    } else {
+      state.flavorModal.selection[flavorId] = next;
+    }
+  }
+
+  renderFlavorModalContent();
+}
+
+function confirmFlavorSelection() {
+  const product = getProductById(state.flavorModal.productId);
+  if (!product) return;
+
+  const selectedTotal = getFlavorModalSelectedCount();
+  if (selectedTotal !== product.unitsRequired) return;
+
+  const flavorsList = Object.entries(state.flavorModal.selection)
+    .filter(([, units]) => units > 0)
+    .map(([flavorId, units]) => {
+      const f = getFlavorById(flavorId);
+      return {
+        id: flavorId,
+        name: f ? f.name : flavorId,
+        units,
+      };
+    });
+
+  const key = buildCartItemKey(product.id, flavorsList);
+  const existing = state.cartItems.find((item) => item.key === key);
+
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    state.cartItems.push({
+      key,
+      productId: product.id,
+      quantity: 1,
+      flavors: flavorsList,
+    });
+  }
+
+  closeFlavorModal();
+  renderProducts();
+  updateFloatingBar(true);
+  showToast(`${product.name} adicionada à sacola!`);
+}
+
 // ============================================================================
-// 6. GAVETA (DRAWER) DE CHECKOUT
+// 8. GAVETA (DRAWER) DE CHECKOUT
 // ============================================================================
 function isCheckoutOpen() {
   const drawer = document.getElementById("checkout-drawer");
   return drawer && !drawer.classList.contains("hidden");
 }
 
+function canDuplicateCartItem(cartItem) {
+  for (const f of cartItem.flavors) {
+    if (getAvailableStockForFlavor(f.id) < f.units) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function adjustCartLineQuantity(cartKey, delta) {
+  const idx = state.cartItems.findIndex((item) => item.key === cartKey);
+  if (idx === -1) return;
+
+  const item = state.cartItems[idx];
+
+  if (delta > 0) {
+    if (!canDuplicateCartItem(item)) {
+      showToast("Estoque insuficiente para adicionar mais uma caixa igual.");
+      return;
+    }
+    item.quantity += 1;
+  } else {
+    item.quantity -= 1;
+    if (item.quantity <= 0) {
+      state.cartItems.splice(idx, 1);
+    }
+  }
+
+  renderProducts();
+  updateFloatingBar(true);
+
+  if (state.cartItems.length === 0) {
+    closeCheckoutDrawer();
+  } else {
+    renderDrawerCartItems();
+    updateCheckoutSummary();
+  }
+}
+
 function renderDrawerCartItems() {
   const container = document.getElementById("drawer-cart-items");
-  const entries = getCartEntries();
 
-  container.innerHTML = entries
-    .map(
-      ({ product, quantity, subtotal }) => `
-        <div class="flex items-center justify-between gap-3 rounded-2xl bg-chocolate-card border border-chocolate-border px-3.5 py-2.5">
-          <div class="min-w-0">
-            <p class="text-sm font-semibold text-chocolate-ink truncate">${escapeHTML(product.name)}</p>
-            <p class="text-xs text-chocolate-muted tabular-nums">${formatBRL(subtotal)}</p>
+  container.innerHTML = state.cartItems
+    .map((item) => {
+      const product = getProductById(item.productId);
+      if (!product) return "";
+      const subtotal = Number((product.price * item.quantity).toFixed(2));
+      const canPlus = canDuplicateCartItem(item);
+
+      return `
+        <div class="rounded-2xl bg-chocolate-card border border-chocolate-border px-3.5 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold text-chocolate-ink truncate">${escapeHTML(product.name)}</p>
+            <p class="text-[11px] text-chocolate-sprinkle font-medium leading-snug mt-0.5">
+              ${escapeHTML(formatFlavorsInline(item.flavors))}
+            </p>
+            <p class="text-xs font-semibold text-chocolate mt-1 tabular-nums">${formatBRL(subtotal)}</p>
           </div>
           <div class="inline-flex items-center gap-1 bg-white border border-chocolate-border rounded-xl p-0.5 shrink-0">
             <button
               type="button"
-              data-action="decrement"
-              data-product-id="${escapeHTML(product.id)}"
-              aria-label="Diminuir ${escapeHTML(product.name)}"
+              data-cart-action="dec"
+              data-cart-key="${escapeHTML(item.key)}"
+              aria-label="Remover uma caixa"
               class="w-8 h-8 rounded-lg hover:bg-chocolate-card text-chocolate font-bold text-base flex items-center justify-center cursor-pointer"
             >
               −
             </button>
             <span class="min-w-[22px] text-center text-xs font-bold text-chocolate-ink tabular-nums">
-              ${quantity}
+              ${item.quantity}
             </span>
             <button
               type="button"
-              data-action="increment"
-              data-product-id="${escapeHTML(product.id)}"
-              aria-label="Aumentar ${escapeHTML(product.name)}"
-              class="w-8 h-8 rounded-lg bg-chocolate text-white font-bold text-base flex items-center justify-center cursor-pointer"
+              data-cart-action="inc"
+              data-cart-key="${escapeHTML(item.key)}"
+              ${!canPlus ? "disabled" : ""}
+              aria-label="Adicionar mais uma caixa igual"
+              class="w-8 h-8 rounded-lg bg-chocolate hover:bg-chocolate-hover disabled:bg-chocolate-border disabled:text-chocolate-muted text-white font-bold text-base flex items-center justify-center cursor-pointer"
             >
               +
             </button>
           </div>
         </div>
-      `,
-    )
+      `;
+    })
     .join("");
 }
 
@@ -404,9 +801,7 @@ function renderDeliveryZones() {
     const feeLabel = zone.fee > 0 ? `+ ${formatBRL(zone.fee)}` : "Grátis";
 
     return `
-      <label
-        class="zone-option ${selected ? "is-selected" : ""} flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 cursor-pointer"
-      >
+      <label class="zone-option ${selected ? "is-selected" : ""} flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3 cursor-pointer">
         <div class="flex items-center gap-3 min-w-0">
           <input
             type="radio"
@@ -419,10 +814,11 @@ function renderDeliveryZones() {
             <span class="block text-sm font-semibold text-chocolate-ink leading-tight">
               ${escapeHTML(zone.label)}
             </span>
-            ${zone.subtitle
-        ? `<span class="block text-[11px] text-chocolate-muted mt-0.5">${escapeHTML(zone.subtitle)}</span>`
-        : ""
-      }
+            ${
+              zone.subtitle
+                ? `<span class="block text-[11px] text-chocolate-muted mt-0.5">${escapeHTML(zone.subtitle)}</span>`
+                : ""
+            }
           </div>
         </div>
         <span class="text-xs font-bold ${zone.fee > 0 ? "text-chocolate" : "text-emerald-700"} whitespace-nowrap tabular-nums">
@@ -437,20 +833,10 @@ function renderDeliveryZones() {
 
 function updateAddressVisibility() {
   const zone = getSelectedZone();
-  const addressSection = document.getElementById("address-fields-section");
-  const neighborhoodWrapper = document.getElementById("neighborhood-wrapper");
-
-  if (zone.requiresAddress) {
-    addressSection.classList.remove("hidden");
-  } else {
-    addressSection.classList.add("hidden");
-  }
-
-  if (zone.requiresAddress && zone.askNeighborhood) {
-    neighborhoodWrapper.classList.remove("hidden");
-  } else {
-    neighborhoodWrapper.classList.add("hidden");
-  }
+  document.getElementById("address-fields-section").classList.toggle("hidden", !zone.requiresAddress);
+  document
+    .getElementById("neighborhood-wrapper")
+    .classList.toggle("hidden", !(zone.requiresAddress && zone.askNeighborhood));
 }
 
 function updateCheckoutSummary() {
@@ -468,7 +854,7 @@ function updateCheckoutSummary() {
 }
 
 function openCheckoutDrawer() {
-  if (getCartTotals().totalItems === 0) return;
+  if (state.cartItems.length === 0) return;
 
   clearCheckoutError();
   renderDrawerCartItems();
@@ -502,7 +888,7 @@ function closeCheckoutDrawer() {
     backdrop.classList.add("hidden");
     drawer.classList.add("hidden");
     drawer.classList.remove("flex");
-    if (!isPixModalOpen()) {
+    if (!isPixModalOpen() && !state.flavorModal.productId) {
       document.body.classList.remove("modal-open");
     }
   }, 240);
@@ -521,36 +907,42 @@ function clearCheckoutError() {
   el.classList.add("hidden");
 }
 
+function getSavedCustomerData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_CUSTOMER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function saveCustomerFormToStorage(data) {
   try {
     localStorage.setItem(STORAGE_CUSTOMER_KEY, JSON.stringify(data));
   } catch {
-    // Ignora caso o navegador esteja em modo privado restrito
+    // Modo privado restrito
   }
 }
 
 function restoreCustomerFormFromStorage() {
-  try {
-    const raw = localStorage.getItem(STORAGE_CUSTOMER_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
+  const saved = getSavedCustomerData();
+  if (!saved) return;
 
-    if (saved.customer_name) document.getElementById("input-name").value = saved.customer_name;
-    if (saved.customer_whatsapp) {
-      document.getElementById("input-whatsapp").value = formatWhatsappMask(saved.customer_whatsapp);
-    }
-    if (saved.neighborhood) document.getElementById("input-neighborhood").value = saved.neighborhood;
-    if (saved.street) document.getElementById("input-street").value = saved.street;
-    if (saved.number) document.getElementById("input-number").value = saved.number;
-    if (saved.complement) document.getElementById("input-complement").value = saved.complement;
-    if (saved.reference) document.getElementById("input-reference").value = saved.reference;
-  } catch {
-    // Silencioso se JSON estiver corrompido
+  if (saved.customer_name) document.getElementById("input-name").value = saved.customer_name;
+  if (saved.customer_whatsapp) {
+    const masked = formatWhatsappMask(saved.customer_whatsapp);
+    document.getElementById("input-whatsapp").value = masked;
+    document.getElementById("lookup-whatsapp-input").value = masked;
   }
+  if (saved.neighborhood) document.getElementById("input-neighborhood").value = saved.neighborhood;
+  if (saved.street) document.getElementById("input-street").value = saved.street;
+  if (saved.number) document.getElementById("input-number").value = saved.number;
+  if (saved.complement) document.getElementById("input-complement").value = saved.complement;
+  if (saved.reference) document.getElementById("input-reference").value = saved.reference;
 }
 
 // ============================================================================
-// 7. ENVIO DO PEDIDO PARA EDGE FUNCTION `create-order`
+// 9. ENVIO DO PEDIDO PARA EDGE FUNCTION `create-order`
 // ============================================================================
 function setSubmitLoading(loading) {
   state.isSubmitting = loading;
@@ -560,7 +952,7 @@ function setSubmitLoading(loading) {
   btn.disabled = loading;
 
   if (loading) {
-    textEl.innerHTML = `<span class="inline-flex items-center gap-2"><span class="btn-spinner"></span>Gerando seu Pix...</span>`;
+    textEl.innerHTML = `<span class="inline-flex items-center gap-2"><span class="btn-spinner"></span>Validando estoque e gerando Pix...</span>`;
   } else {
     const { grandTotal } = getCartTotals();
     textEl.textContent = `Gerar Pix — ${formatBRL(grandTotal)}`;
@@ -573,16 +965,8 @@ async function handleCheckoutSubmit(event) {
 
   clearCheckoutError();
 
-  if (!CONFIG.SUPABASE_ANON_KEY || CONFIG.SUPABASE_ANON_KEY.includes("COLE_SUA_")) {
-    showCheckoutError(
-      "Chave pública do Supabase não configurada. Cole sua SUPABASE_ANON_KEY em /js/app.js.",
-    );
-    return;
-  }
-
-  const entries = getCartEntries();
-  if (entries.length === 0) {
-    showCheckoutError("Adicione pelo menos um produto à sacola.");
+  if (state.cartItems.length === 0) {
+    showCheckoutError("Adicione pelo menos uma caixa à sacola.");
     return;
   }
 
@@ -596,7 +980,6 @@ async function handleCheckoutSubmit(event) {
   const complement = document.getElementById("input-complement").value.trim();
   const reference = document.getElementById("input-reference").value.trim();
 
-  // Validação instantânea no cliente (além da validação rigorosa no servidor)
   if (customerName.length < 2) {
     showCheckoutError("Por favor, informe seu nome completo.");
     document.getElementById("input-name").focus();
@@ -611,7 +994,7 @@ async function handleCheckoutSubmit(event) {
 
   if (zone.requiresAddress) {
     if (zone.askNeighborhood && neighborhood.length < 2) {
-      showCheckoutError("Informe o nome do seu bairro para calcularmos a entrega.");
+      showCheckoutError("Informe o nome do seu bairro.");
       document.getElementById("input-neighborhood").focus();
       return;
     }
@@ -627,7 +1010,7 @@ async function handleCheckoutSubmit(event) {
     }
   }
 
-  // Salva dados não sensíveis para agilizar a próxima compra do cliente
+  // Salva WhatsApp e endereço no localStorage para agilizar próximas compras e "Meus Pedidos"
   saveCustomerFormToStorage({
     customer_name: customerName,
     customer_whatsapp: whatsappDigits,
@@ -637,8 +1020,8 @@ async function handleCheckoutSubmit(event) {
     complement,
     reference,
   });
+  document.getElementById("lookup-whatsapp-input").value = formatWhatsappMask(whatsappDigits);
 
-  // Envia APENAS IDs e quantidades (o servidor recalcula todos os valores)
   const payload = {
     customer_name: customerName,
     customer_whatsapp: whatsappDigits,
@@ -650,9 +1033,10 @@ async function handleCheckoutSubmit(event) {
       neighborhood,
       reference,
     },
-    items: entries.map((e) => ({
-      id: e.product.id,
-      quantity: e.quantity,
+    items: state.cartItems.map((item) => ({
+      id: item.productId,
+      quantity: item.quantity,
+      flavors: item.flavors.map((f) => ({ id: f.id, units: f.units })),
     })),
   };
 
@@ -672,6 +1056,11 @@ async function handleCheckoutSubmit(event) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok || !data.order_id || !data.qr_code) {
+      if (response.status === 409) {
+        // Estoque mudou em tempo real: recarrega sabores imediatamente
+        await fetchFlavors();
+        renderDrawerCartItems();
+      }
       throw new Error(
         data.error || "Não foi possível gerar o Pix agora. Tente novamente em instantes.",
       );
@@ -681,6 +1070,7 @@ async function handleCheckoutSubmit(event) {
       ...data,
       zoneLabel: zone.label,
       customerName,
+      customerWhatsapp: whatsappDigits,
     };
 
     closeCheckoutDrawer();
@@ -696,7 +1086,7 @@ async function handleCheckoutSubmit(event) {
 }
 
 // ============================================================================
-// 8. MODAL PIX, COPIA E COLA & POLLING AUTOMÁTICO A CADA 5 SEGUNDOS
+// 10. MODAL PIX, COPIA E COLA & POLLING AUTOMÁTICO
 // ============================================================================
 function isPixModalOpen() {
   const modal = document.getElementById("pix-modal-backdrop");
@@ -716,7 +1106,6 @@ function openPixModal(order) {
   document.getElementById("pix-qr-image").src = `data:image/png;base64,${order.qr_code_base64}`;
   document.getElementById("pix-code-preview").textContent = order.qr_code;
 
-  // Reseta botão de copiar
   const copyBtn = document.getElementById("copy-pix-btn");
   const copyLabel = document.getElementById("copy-pix-label");
   copyBtn.classList.remove("bg-emerald-600", "hover:bg-emerald-700");
@@ -777,10 +1166,9 @@ function stopCountdown() {
 
 function startOrderStatusPolling(orderId) {
   stopOrderStatusPolling();
-
   state.pollTimerId = setInterval(() => {
     checkOrderStatus(orderId, false);
-  }, POLL_INTERVAL_MS);
+  }, PIX_POLL_INTERVAL_MS);
 }
 
 function stopOrderStatusPolling() {
@@ -790,10 +1178,6 @@ function stopOrderStatusPolling() {
   }
 }
 
-/**
- * Consulta o status do pedido via RPC pública `get_order_status` (RLS seguro).
- * Não expõe PII e impede listagem de pedidos de outros clientes.
- */
 async function checkOrderStatus(orderId, isManual = false) {
   if (!orderId) return;
 
@@ -814,7 +1198,7 @@ async function checkOrderStatus(orderId, isManual = false) {
     const record = Array.isArray(rows) ? rows[0] : rows;
     if (!record || !record.status) return;
 
-    if (record.status === "paid") {
+    if (["paid", "preparing", "out_for_delivery", "delivered"].includes(record.status)) {
       handlePaymentConfirmed();
       return;
     }
@@ -830,7 +1214,7 @@ async function checkOrderStatus(orderId, isManual = false) {
       showToast("Ainda aguardando confirmação do banco...");
     }
   } catch (err) {
-    console.warn("[La Dolce] Erro momentâneo no polling de status:", err);
+    console.warn("[La Dolce] Erro no polling de status:", err);
   }
 }
 
@@ -844,7 +1228,6 @@ function handlePaymentConfirmed() {
   document.getElementById("paid-order-total").textContent = formatBRL(order.total_amount);
   document.getElementById("paid-order-zone").textContent = order.zoneLabel;
 
-  // Monta link clicável do WhatsApp da loja com mensagem pronta
   const storePhone = CONFIG.STORE_WHATSAPP.replace(/\D/g, "");
   const message = encodeURIComponent(
     `Olá, La Dolce Brasil! Acabei de pagar o pedido #${order.short_id} (${order.customerName}) no valor de ${formatBRL(order.total_amount)} e gostaria de acompanhar a entrega.`,
@@ -852,23 +1235,22 @@ function handlePaymentConfirmed() {
   document.getElementById("paid-whatsapp-btn").href =
     `https://wa.me/${storePhone}?text=${message}`;
 
-  // Limpa a sacola após confirmação do pagamento
-  state.cart = {};
-  renderProducts();
+  // Limpa sacola e atualiza estoque + Meus Pedidos
+  state.cartItems = [];
+  fetchFlavors();
   updateFloatingBar(false);
+  if (order.customerWhatsapp) {
+    fetchCustomerOrders(order.customerWhatsapp, true);
+  }
 
   showPixView("paid");
 }
 
-/**
- * Copia o código Pix com fallback seguro para navegadores internos (Instagram / WhatsApp).
- */
 async function copyPixCode() {
   const code = state.activeOrder?.qr_code;
   if (!code) return;
 
   let copied = false;
-
   if (navigator.clipboard && window.isSecureContext) {
     try {
       await navigator.clipboard.writeText(code);
@@ -916,15 +1298,237 @@ async function copyPixCode() {
 }
 
 // ============================================================================
-// 9. INICIALIZAÇÃO & EVENT LISTENERS
+// 11. ABA "MEUS PEDIDOS" (CONSULTA POR WHATSAPP VIA RPC LGPD-SAFE)
 // ============================================================================
-function init() {
-  // Exibe aviso discreto caso a anon key ainda esteja com o placeholder
-  if (!CONFIG.SUPABASE_ANON_KEY || CONFIG.SUPABASE_ANON_KEY.includes("COLE_SUA_")) {
-    document.getElementById("config-warning")?.classList.remove("hidden");
+function switchTab(tabName) {
+  state.activeTab = tabName;
+
+  const isMenu = tabName === "menu";
+  document.getElementById("menu-section").classList.toggle("hidden", !isMenu);
+  document.getElementById("my-orders-section").classList.toggle("hidden", isMenu);
+
+  document.getElementById("tab-menu-btn").classList.toggle("is-active", isMenu);
+  document.getElementById("tab-orders-btn").classList.toggle("is-active", !isMenu);
+
+  updateFloatingBar(false);
+
+  if (!isMenu) {
+    const inputVal = document.getElementById("lookup-whatsapp-input").value.trim();
+    if (inputVal.replace(/\D/g, "").length >= 10) {
+      fetchCustomerOrders(inputVal, false);
+    } else {
+      renderCustomerOrdersList();
+    }
+    startOrdersAutoRefresh();
+  } else {
+    stopOrdersAutoRefresh();
+  }
+}
+
+function startOrdersAutoRefresh() {
+  stopOrdersAutoRefresh();
+  state.ordersRefreshTimerId = setInterval(() => {
+    if (state.activeTab === "orders" && state.lastLookupWhatsapp) {
+      fetchCustomerOrders(state.lastLookupWhatsapp, true);
+    }
+  }, ORDERS_REFRESH_INTERVAL_MS);
+}
+
+function stopOrdersAutoRefresh() {
+  if (state.ordersRefreshTimerId) {
+    clearInterval(state.ordersRefreshTimerId);
+    state.ordersRefreshTimerId = null;
+  }
+}
+
+async function fetchCustomerOrders(rawWhatsapp, silent = false) {
+  const digits = String(rawWhatsapp || "").replace(/\D/g, "");
+  if (digits.length < 10) {
+    if (!silent) showToast("Digite um WhatsApp válido com DDD.");
+    return;
   }
 
-  // Configura link de WhatsApp do rodapé
+  state.lastLookupWhatsapp = digits;
+  const listEl = document.getElementById("customer-orders-list");
+  if (!silent && listEl) {
+    listEl.innerHTML = `
+      <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-6 text-center text-xs text-chocolate-muted">
+        Consultando seus pedidos...
+      </div>
+    `;
+  }
+
+  try {
+    const resp = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/rpc/get_customer_orders`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: CONFIG.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ p_whatsapp: digits }),
+    });
+
+    if (!resp.ok) throw new Error("Falha ao consultar pedidos.");
+
+    const orders = await resp.json();
+    state.customerOrders = Array.isArray(orders) ? orders : [];
+
+    updateActiveOrderBanner();
+    renderCustomerOrdersList();
+  } catch (err) {
+    console.error("[La Dolce] Erro ao consultar Meus Pedidos:", err);
+    if (!silent && listEl) {
+      listEl.innerHTML = `
+        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 text-center text-xs text-red-800">
+          Não foi possível consultar agora. Tente novamente em instantes.
+        </div>
+      `;
+    }
+  }
+}
+
+function updateActiveOrderBanner() {
+  const activeOrder = state.customerOrders.find((o) =>
+    ["paid", "preparing", "out_for_delivery"].includes(o.status),
+  );
+
+  const dot = document.getElementById("active-order-dot");
+  const banner = document.getElementById("active-order-banner");
+
+  if (!activeOrder) {
+    dot?.classList.add("hidden");
+    banner?.classList.add("hidden");
+    return;
+  }
+
+  const meta = ORDER_STATUS_META[activeOrder.status] || ORDER_STATUS_META.paid;
+  dot?.classList.remove("hidden");
+  banner?.classList.remove("hidden");
+  document.getElementById("active-banner-title").textContent =
+    `Pedido #${activeOrder.short_id} · ${meta.label}`;
+  document.getElementById("active-banner-sub").textContent =
+    `${activeOrder.delivery_zone} · Toque para acompanhar`;
+}
+
+function renderOrderProgressTimeline(status) {
+  const meta = ORDER_STATUS_META[status];
+  if (!meta || meta.stepIndex < 0) return "";
+
+  return `
+    <div class="mt-3 pt-3 border-t border-chocolate-border/70">
+      <div class="grid grid-cols-4 gap-1 text-center">
+        ${ORDER_STEPS.map((step, idx) => {
+          const isDone = idx < meta.stepIndex || (status === "delivered" && idx === 3);
+          const isCurrent = idx === meta.stepIndex && status !== "delivered";
+          const dotClass = isDone ? "is-done" : isCurrent ? "is-current" : "";
+          const textClass = isDone || isCurrent ? "text-chocolate-ink font-semibold" : "text-chocolate-muted";
+
+          return `
+            <div class="flex flex-col items-center gap-1">
+              <span class="step-dot ${dotClass}">${isDone ? "✓" : idx + 1}</span>
+              <span class="text-[10px] leading-tight ${textClass}">${step.shortLabel}</span>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderCustomerOrdersList() {
+  const listEl = document.getElementById("customer-orders-list");
+  const refreshRow = document.getElementById("orders-refresh-row");
+  const countLabel = document.getElementById("orders-count-label");
+
+  if (!state.lastLookupWhatsapp) {
+    refreshRow.classList.add("hidden");
+    listEl.innerHTML = `
+      <div class="rounded-3xl bg-chocolate-card border border-chocolate-border p-7 text-center space-y-1.5">
+        <p class="font-serifBrand text-xl text-chocolate-ink">Informe seu WhatsApp acima</p>
+        <p class="text-xs text-chocolate-muted">
+          Você verá o histórico e o acompanhamento em tempo real dos seus pedidos.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  refreshRow.classList.remove("hidden");
+  countLabel.textContent =
+    state.customerOrders.length === 1
+      ? "1 pedido encontrado"
+      : `${state.customerOrders.length} pedidos encontrados`;
+
+  if (state.customerOrders.length === 0) {
+    listEl.innerHTML = `
+      <div class="rounded-3xl bg-chocolate-card border border-chocolate-border p-7 text-center space-y-2">
+        <p class="font-serifBrand text-xl text-chocolate-ink">Nenhum pedido encontrado</p>
+        <p class="text-xs text-chocolate-muted">
+          Não localizamos pedidos para este número. Confira o DDD ou faça seu primeiro pedido no cardápio!
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = state.customerOrders
+    .map((order) => {
+      const meta = ORDER_STATUS_META[order.status] || {
+        label: order.status,
+        badgeClass: "bg-chocolate-card text-chocolate-ink border-chocolate-border",
+        stepIndex: -1,
+      };
+
+      const itemsHtml = (order.items || [])
+        .map((item) => {
+          const flavorsLine = formatFlavorsInline(item.flavors);
+          return `
+            <li class="text-xs">
+              <span class="font-semibold text-chocolate-ink">${item.quantity}x ${escapeHTML(item.name)}</span>
+              ${
+                flavorsLine
+                  ? `<span class="block text-[11px] text-chocolate-sprinkle pl-3 mt-0.5">${escapeHTML(flavorsLine)}</span>`
+                  : ""
+              }
+            </li>
+          `;
+        })
+        .join("");
+
+      return `
+        <article class="rounded-3xl bg-chocolate-card border border-chocolate-border p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-bold text-chocolate-ink">Pedido #${escapeHTML(order.short_id)}</p>
+              <p class="text-[11px] text-chocolate-muted mt-0.5">${escapeHTML(formatOrderDate(order.created_at))}</p>
+            </div>
+            <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${meta.badgeClass}">
+              ${escapeHTML(meta.label)}
+            </span>
+          </div>
+
+          <ul class="space-y-1.5 pt-2 border-t border-chocolate-border/70">
+            ${itemsHtml}
+          </ul>
+
+          <div class="flex items-center justify-between text-xs pt-2 border-t border-chocolate-border/70">
+            <span class="text-chocolate-muted truncate pr-2">📍 ${escapeHTML(order.delivery_zone)}</span>
+            <span class="font-bold text-chocolate tabular-nums shrink-0">${formatBRL(order.total_amount)}</span>
+          </div>
+
+          ${renderOrderProgressTimeline(order.status)}
+        </article>
+      `;
+    })
+    .join("");
+}
+
+// ============================================================================
+// 12. INICIALIZAÇÃO & EVENT LISTENERS
+// ============================================================================
+function init() {
+  // Link de WhatsApp no rodapé
   const storePhone = CONFIG.STORE_WHATSAPP.replace(/\D/g, "");
   const footerWaLink = document.getElementById("footer-whatsapp-link");
   if (footerWaLink) {
@@ -936,28 +1540,57 @@ function init() {
   renderProducts();
   updateFloatingBar(false);
   restoreCustomerFormFromStorage();
+  fetchFlavors();
 
-  // Delegação de cliques para botões + e - (no cardápio e dentro do drawer)
+  // Se já existir WhatsApp salvo no navegador, verifica silenciosamente se há pedido ativo
+  const savedCustomer = getSavedCustomerData();
+  if (savedCustomer?.customer_whatsapp) {
+    fetchCustomerOrders(savedCustomer.customer_whatsapp, true);
+  }
+
+  // Navegação Cardápio / Meus Pedidos
+  document.getElementById("tab-menu-btn").addEventListener("click", () => switchTab("menu"));
+  document.getElementById("tab-orders-btn").addEventListener("click", () => switchTab("orders"));
+  document.getElementById("active-order-banner").addEventListener("click", () => switchTab("orders"));
+
+  // Delegação de cliques (abrir modal de sabores, ajustar sabores, ajustar caixas no drawer)
   document.addEventListener("click", (event) => {
-    const btn = event.target.closest("button[data-action][data-product-id]");
-    if (!btn) return;
+    const openFlavorBtn = event.target.closest("button[data-open-flavor-modal]");
+    if (openFlavorBtn) {
+      openFlavorModal(openFlavorBtn.dataset.openFlavorModal);
+      return;
+    }
 
-    const productId = btn.dataset.productId;
-    const action = btn.dataset.action;
+    const flavorBtn = event.target.closest("button[data-flavor-action][data-flavor-id]");
+    if (flavorBtn) {
+      const delta = flavorBtn.dataset.flavorAction === "inc" ? 1 : -1;
+      adjustFlavorModalUnit(flavorBtn.dataset.flavorId, delta);
+      return;
+    }
 
-    if (action === "increment") {
-      updateCartQuantity(productId, 1);
-    } else if (action === "decrement") {
-      updateCartQuantity(productId, -1);
+    const cartBtn = event.target.closest("button[data-cart-action][data-cart-key]");
+    if (cartBtn) {
+      const delta = cartBtn.dataset.cartAction === "inc" ? 1 : -1;
+      adjustCartLineQuantity(cartBtn.dataset.cartKey, delta);
     }
   });
 
-  // Abrir / fechar gaveta de checkout
+  // Controles do Modal de Sabores
+  document.getElementById("close-flavor-modal-btn").addEventListener("click", closeFlavorModal);
+  document.getElementById("flavor-modal-backdrop").addEventListener("click", (event) => {
+    if (event.target.id === "flavor-modal-backdrop") closeFlavorModal();
+  });
+  document.getElementById("clear-flavors-btn").addEventListener("click", () => {
+    state.flavorModal.selection = {};
+    renderFlavorModalContent();
+  });
+  document.getElementById("confirm-flavors-btn").addEventListener("click", confirmFlavorSelection);
+
+  // Gaveta de Checkout
   document.getElementById("open-checkout-btn").addEventListener("click", openCheckoutDrawer);
   document.getElementById("close-checkout-btn").addEventListener("click", closeCheckoutDrawer);
   document.getElementById("checkout-drawer-backdrop").addEventListener("click", closeCheckoutDrawer);
 
-  // Troca de zona / bairro de entrega
   document.getElementById("delivery-zones-container").addEventListener("change", (event) => {
     const radio = event.target.closest('input[name="delivery_zone"]');
     if (!radio) return;
@@ -966,15 +1599,31 @@ function init() {
     updateCheckoutSummary();
   });
 
-  // Máscara automática de WhatsApp brasileiro
+  // Máscaras de WhatsApp (checkout e Meus Pedidos)
   document.getElementById("input-whatsapp").addEventListener("input", (event) => {
     event.target.value = formatWhatsappMask(event.target.value);
   });
+  document.getElementById("lookup-whatsapp-input").addEventListener("input", (event) => {
+    event.target.value = formatWhatsappMask(event.target.value);
+  });
 
-  // Envio do formulário de checkout -> create-order
+  // Envio do Checkout
   document.getElementById("checkout-form").addEventListener("submit", handleCheckoutSubmit);
 
-  // Ações do modal Pix
+  // Busca em Meus Pedidos
+  document.getElementById("lookup-orders-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const val = document.getElementById("lookup-whatsapp-input").value;
+    fetchCustomerOrders(val, false);
+  });
+  document.getElementById("refresh-orders-btn").addEventListener("click", () => {
+    if (state.lastLookupWhatsapp) {
+      fetchCustomerOrders(state.lastLookupWhatsapp, false);
+      showToast("Status atualizado!");
+    }
+  });
+
+  // Controles do Modal Pix
   document.getElementById("copy-pix-btn").addEventListener("click", copyPixCode);
   document.getElementById("close-pix-modal-btn").addEventListener("click", closePixModal);
   document.getElementById("manual-check-btn").addEventListener("click", () => {
@@ -982,9 +1631,14 @@ function init() {
       checkOrderStatus(state.activeOrder.order_id, true);
     }
   });
+  document.getElementById("track-my-orders-btn").addEventListener("click", () => {
+    closePixModal();
+    switchTab("orders");
+  });
   document.getElementById("new-order-btn").addEventListener("click", () => {
     state.activeOrder = null;
     closePixModal();
+    switchTab("menu");
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   document.getElementById("retry-pix-btn").addEventListener("click", () => {
@@ -992,10 +1646,11 @@ function init() {
     openCheckoutDrawer();
   });
 
-  // Fechar com tecla ESC (melhora acessibilidade no desktop)
+  // Tecla ESC
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (isCheckoutOpen()) closeCheckoutDrawer();
+    if (state.flavorModal.productId) closeFlavorModal();
+    else if (isCheckoutOpen()) closeCheckoutDrawer();
   });
 }
 

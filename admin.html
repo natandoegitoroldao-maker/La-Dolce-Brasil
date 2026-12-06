@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4A1C11" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Painel Admin · La Dolce Brasil</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & Supabase JS v2 CDN (Zero build steps) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            chocolate: {
+              DEFAULT: '#4A1C11',
+              hover: '#632617',
+              gloss: '#6B2D1E',
+              sprinkle: '#8C4A32',
+              ink: '#1F1411',
+              muted: '#6E5D58',
+              card: '#FAF8F6',
+              border: '#EFEAE4',
+            }
+          },
+          fontFamily: {
+            serifBrand: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #ffffff;
+      color: #1f1411;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .brand-o {
+      position: relative;
+      display: inline-block;
+      letter-spacing: 0;
+      margin-right: 0.14em;
+    }
+    .brand-o::after {
+      content: "";
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      width: 0.09em;
+      height: 0.09em;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      transform: translate(-50%, -50%);
+    }
+    .admin-tab.is-active {
+      background-color: #4a1c11;
+      color: #ffffff;
+      box-shadow: 0 4px 12px -4px rgba(74, 28, 17, 0.35);
+    }
+    .filter-pill.is-active {
+      background-color: #4a1c11;
+      color: #ffffff;
+      border-color: #4a1c11;
+    }
+    /* Toggle switch moderno mobile-first */
+    .switch-track {
+      width: 48px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: #d6cdc7;
+      position: relative;
+      transition: background-color 0.2s ease;
+    }
+    .switch-track.is-on {
+      background-color: #059669;
+    }
+    .switch-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+    .switch-track.is-on .switch-thumb {
+      transform: translateX(20px);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-dvh bg-white">
+
+  <!-- ===================================================================== -->
+  <!-- TELA 1: LOGIN ADMINISTRATIVO (SUPABASE AUTH — E-MAIL E SENHA)         -->
+  <!-- ===================================================================== -->
+  <section id="login-view" class="min-h-dvh flex flex-col justify-center px-5 py-10 max-w-md mx-auto">
+    <div class="rounded-3xl bg-chocolate text-white px-6 py-7 text-center mb-6 shadow-lg">
+      <h1 class="font-serifBrand text-3xl font-normal tracking-[0.14em] uppercase leading-none">
+        <span>LA&nbsp;D</span><span class="brand-o" aria-hidden="true">O</span><span>LCE</span>
+      </h1>
+      <p class="mt-1.5 text-[10px] tracking-[0.36em] uppercase text-white/90">
+        BRASIL · PAINEL ADMIN
+      </p>
+    </div>
+
+    <form id="login-form" class="rounded-3xl bg-chocolate-card border border-chocolate-border p-6 space-y-4 shadow-sm" novalidate>
+      <div>
+        <h2 class="font-serifBrand text-2xl font-semibold text-chocolate-ink">Entrar na operação</h2>
+        <p class="text-xs text-chocolate-muted mt-0.5">
+          Use seu e-mail e senha cadastrados no Supabase Auth.
+        </p>
+      </div>
+
+      <div>
+        <label for="login-email" class="block text-xs font-semibold text-chocolate-ink mb-1">
+          E-mail
+        </label>
+        <input
+          id="login-email"
+          type="email"
+          autocomplete="email"
+          required
+          placeholder="seu@email.com"
+          class="w-full rounded-xl border border-chocolate-border bg-white px-3.5 py-3 text-sm text-chocolate-ink focus:border-chocolate focus:outline-none"
+        />
+      </div>
+
+      <div>
+        <label for="login-password" class="block text-xs font-semibold text-chocolate-ink mb-1">
+          Senha
+        </label>
+        <input
+          id="login-password"
+          type="password"
+          autocomplete="current-password"
+          required
+          placeholder="••••••••"
+          class="w-full rounded-xl border border-chocolate-border bg-white px-3.5 py-3 text-sm text-chocolate-ink focus:border-chocolate focus:outline-none"
+        />
+      </div>
+
+      <div id="login-error" class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"></div>
+
+      <button
+        id="login-submit-btn"
+        type="submit"
+        class="w-full rounded-2xl bg-chocolate hover:bg-chocolate-hover disabled:opacity-60 text-white font-semibold text-sm py-3.5 px-4 shadow-md transition-all cursor-pointer"
+      >
+        Entrar no Painel
+      </button>
+    </form>
+
+    <p class="mt-5 text-center text-xs text-chocolate-muted">
+      <a href="./index.html" class="underline underline-offset-2 hover:text-chocolate">
+        ← Voltar para o cardápio da loja
+      </a>
+    </p>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 2: DASHBOARD MOBILE-FIRST (PEDIDOS + SABORES/ESTOQUE)            -->
+  <!-- ===================================================================== -->
+  <div id="dashboard-view" class="hidden min-h-dvh flex flex-col">
+    <!-- Cabeçalho fixo do painel -->
+    <header class="sticky top-0 z-30 bg-chocolate text-white shadow-md">
+      <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+        <div>
+          <h1 class="font-serifBrand text-xl tracking-[0.14em] uppercase leading-none">
+            <span>LA&nbsp;D</span><span class="brand-o" aria-hidden="true">O</span><span>LCE</span>
+          </h1>
+          <p id="admin-user-email" class="text-[11px] text-white/75 mt-0.5 truncate max-w-[200px]">
+            Operação
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="refresh-all-btn"
+            type="button"
+            class="rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-2 transition-colors cursor-pointer"
+          >
+            Atualizar
+          </button>
+          <button
+            id="logout-btn"
+            type="button"
+            class="rounded-xl border border-white/25 hover:bg-white/10 text-white text-xs font-medium px-3 py-2 transition-colors cursor-pointer"
+          >
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Conteúdo principal -->
+    <main class="max-w-2xl w-full mx-auto px-4 pt-4 pb-16 space-y-5 flex-1">
+      <!-- Navegação principal em 2 abas grandes -->
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-chocolate-card border border-chocolate-border">
+        <button
+          id="admin-tab-orders"
+          type="button"
+          class="admin-tab is-active rounded-xl py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2"
+        >
+          <span>Pedidos</span>
+          <span id="badge-active-count" class="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums">0</span>
+        </button>
+        <button
+          id="admin-tab-flavors"
+          type="button"
+          class="admin-tab rounded-xl py-2.5 px-3 text-xs sm:text-sm font-semibold text-chocolate-muted transition-all cursor-pointer"
+        >
+          Sabores & Estoque
+        </button>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- ABA 1: PEDIDOS DO DIA                                             -->
+      <!-- ================================================================= -->
+      <section id="panel-orders" class="space-y-4">
+        <!-- Resumo financeiro rápido de hoje -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-3 text-center">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Na fila</span>
+            <span id="kpi-queue" class="block text-xl font-bold text-chocolate mt-0.5 tabular-nums">0</span>
+          </div>
+          <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-3 text-center">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Pagos hoje</span>
+            <span id="kpi-paid-today" class="block text-xl font-bold text-emerald-700 mt-0.5 tabular-nums">0</span>
+          </div>
+          <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-3 text-center">
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Faturado hoje</span>
+            <span id="kpi-revenue-today" class="block text-base sm:text-lg font-bold text-chocolate mt-1 tabular-nums">R$ 0</span>
+          </div>
+        </div>
+
+        <!-- Filtros de pedidos -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button type="button" data-filter="active" class="filter-pill is-active shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold cursor-pointer">
+            Ativos
+          </button>
+          <button type="button" data-filter="delivered" class="filter-pill shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold text-chocolate-muted cursor-pointer">
+            Entregues
+          </button>
+          <button type="button" data-filter="pending" class="filter-pill shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold text-chocolate-muted cursor-pointer">
+            Aguardando Pix
+          </button>
+          <button type="button" data-filter="all" class="filter-pill shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold text-chocolate-muted cursor-pointer">
+            Todos (últimos 50)
+          </button>
+        </div>
+
+        <!-- Lista de cards de pedidos -->
+        <div id="admin-orders-list" class="space-y-3.5">
+          <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-6 text-center text-xs text-chocolate-muted">
+            Carregando pedidos...
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ABA 2: SABORES & ESTOQUE                                          -->
+      <!-- ================================================================= -->
+      <section id="panel-flavors" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-chocolate-ink">Estoque por sabor (un. de 60g)</h2>
+            <p class="text-[11px] text-chocolate-muted">Alterações refletem imediatamente no cardápio.</p>
+          </div>
+          <button
+            id="toggle-new-flavor-btn"
+            type="button"
+            class="shrink-0 rounded-xl bg-chocolate hover:bg-chocolate-hover text-white text-xs font-semibold px-3 py-2 cursor-pointer"
+          >
+            + Novo Sabor
+          </button>
+        </div>
+
+        <!-- Formulário expansível para criar novo sabor -->
+        <form id="new-flavor-form" class="hidden rounded-2xl bg-chocolate-card border border-chocolate/30 p-4 space-y-3">
+          <p class="text-xs font-bold text-chocolate-ink">Cadastrar novo sabor</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              id="new-flavor-name"
+              type="text"
+              required
+              placeholder="Nome (ex: Pistache)"
+              class="sm:col-span-2 rounded-xl border border-chocolate-border bg-white px-3 py-2.5 text-sm focus:border-chocolate focus:outline-none"
+            />
+            <input
+              id="new-flavor-stock"
+              type="number"
+              min="0"
+              value="20"
+              placeholder="Estoque"
+              class="rounded-xl border border-chocolate-border bg-white px-3 py-2.5 text-sm focus:border-chocolate focus:outline-none"
+            />
+          </div>
+          <input
+            id="new-flavor-desc"
+            type="text"
+            placeholder="Descrição curta (ex: Brigadeiro cremoso de pistache artesanal)"
+            class="w-full rounded-xl border border-chocolate-border bg-white px-3 py-2.5 text-sm focus:border-chocolate focus:outline-none"
+          />
+          <div class="flex justify-end gap-2">
+            <button
+              id="cancel-new-flavor-btn"
+              type="button"
+              class="rounded-xl border border-chocolate-border bg-white px-3.5 py-2 text-xs font-semibold text-chocolate-muted cursor-pointer"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="rounded-xl bg-chocolate hover:bg-chocolate-hover text-white px-4 py-2 text-xs font-semibold cursor-pointer"
+            >
+              Salvar Sabor
+            </button>
+          </div>
+        </form>
+
+        <!-- Lista de sabores -->
+        <div id="admin-flavors-list" class="space-y-3">
+          <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-6 text-center text-xs text-chocolate-muted">
+            Carregando sabores...
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast de confirmação -->
+  <div
+    id="admin-toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 rounded-full bg-chocolate-ink text-white text-xs font-medium px-4 py-2.5 shadow-lg text-center max-w-[90vw]"
+  ></div>
+
+  <script>
+    // ========================================================================
+    // CONFIGURAÇÃO DO PAINEL ADMIN (Mesmas chaves públicas do /js/app.js)
+    // A segurança real vem da sessão autenticada via Supabase Auth + RLS.
+    // ========================================================================
+    const SUPABASE_URL = "https://qsbqiqzrpjzkgebeiivn.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_DyaWG5Jjk_2ybuekRgkvIw_C2dHrS67";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const STATUS_FLOW = {
+      paid: {
+        label: "Pago / Recebido",
+        badgeClass: "bg-emerald-100 text-emerald-900 border-emerald-200",
+        nextStatus: "preparing",
+        nextLabel: "Iniciar Preparo",
+        nextBtnClass: "bg-orange-600 hover:bg-orange-700 text-white",
+      },
+      preparing: {
+        label: "Em Preparo",
+        badgeClass: "bg-orange-100 text-orange-900 border-orange-200",
+        nextStatus: "out_for_delivery",
+        nextLabel: "Saiu para Entrega",
+        nextBtnClass: "bg-blue-600 hover:bg-blue-700 text-white",
+      },
+      out_for_delivery: {
+        label: "Saiu para Entrega",
+        badgeClass: "bg-blue-100 text-blue-900 border-blue-200",
+        nextStatus: "delivered",
+        nextLabel: "Marcar como Entregue",
+        nextBtnClass: "bg-emerald-600 hover:bg-emerald-700 text-white",
+      },
+      delivered: {
+        label: "Entregue",
+        badgeClass: "bg-emerald-600 text-white border-emerald-600",
+        nextStatus: null,
+      },
+      pending: {
+        label: "Aguardando Pix",
+        badgeClass: "bg-amber-100 text-amber-900 border-amber-200",
+        nextStatus: null,
+      },
+      cancelled: {
+        label: "Cancelado",
+        badgeClass: "bg-gray-100 text-gray-600 border-gray-200",
+        nextStatus: null,
+      },
+      expired: {
+        label: "Expirado",
+        badgeClass: "bg-gray-100 text-gray-600 border-gray-200",
+        nextStatus: null,
+      },
+    };
+
+    const adminState = {
+      tab: "orders",
+      orderFilter: "active",
+      orders: [],
+      flavors: [],
+      autoRefreshId: null,
+      toastTimerId: null,
+    };
+
+    // ------------------------------------------------------------------------
+    // Utilitários
+    // ------------------------------------------------------------------------
+    function formatBRL(value) {
+      return Number(value || 0).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      });
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function slugify(text) {
+      return text
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40);
+    }
+
+    function isToday(iso) {
+      if (!iso) return false;
+      const d = new Date(iso);
+      const now = new Date();
+      return (
+        d.getDate() === now.getDate() &&
+        d.getMonth() === now.getMonth() &&
+        d.getFullYear() === now.getFullYear()
+      );
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      const time = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      if (isToday(iso)) return `Hoje ${time}`;
+      return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} ${time}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("admin-toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0", "translate-y-2");
+      el.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(adminState.toastTimerId);
+      adminState.toastTimerId = setTimeout(() => {
+        el.classList.remove("opacity-100", "translate-y-0");
+        el.classList.add("opacity-0", "translate-y-2");
+      }, 2400);
+    }
+
+    async function copyText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Autenticação
+    // ------------------------------------------------------------------------
+    function showAuthenticatedUI(user) {
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("dashboard-view").classList.remove("hidden");
+      document.getElementById("admin-user-email").textContent = user.email || "Admin";
+      refreshAll();
+      startAutoRefresh();
+    }
+
+    function showLoginUI() {
+      stopAutoRefresh();
+      document.getElementById("dashboard-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      adminState.autoRefreshId = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          loadOrders(true);
+        }
+      }, 15000);
+    }
+
+    function stopAutoRefresh() {
+      if (adminState.autoRefreshId) {
+        clearInterval(adminState.autoRefreshId);
+        adminState.autoRefreshId = null;
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Carregamento de Pedidos e Avanço de Status em 1 Toque
+    // ------------------------------------------------------------------------
+    async function loadOrders(silent = false) {
+      const { data, error } = await sb
+        .from("orders")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (error) {
+        console.error("[Admin] Erro ao carregar pedidos:", error);
+        if (!silent) showToast("Erro ao carregar pedidos.");
+        return;
+      }
+
+      adminState.orders = data || [];
+      updateKPIs();
+      renderOrders();
+    }
+
+    function updateKPIs() {
+      const activeOrders = adminState.orders.filter((o) =>
+        ["paid", "preparing", "out_for_delivery"].includes(o.status),
+      );
+      const paidToday = adminState.orders.filter(
+        (o) =>
+          ["paid", "preparing", "out_for_delivery", "delivered"].includes(o.status) &&
+          isToday(o.paid_at || o.created_at),
+      );
+      const revenueToday = paidToday.reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+
+      document.getElementById("badge-active-count").textContent = String(activeOrders.length);
+      document.getElementById("kpi-queue").textContent = String(activeOrders.length);
+      document.getElementById("kpi-paid-today").textContent = String(paidToday.length);
+      document.getElementById("kpi-revenue-today").textContent = formatBRL(revenueToday);
+    }
+
+    function getFilteredOrders() {
+      if (adminState.orderFilter === "active") {
+        return adminState.orders.filter((o) =>
+          ["paid", "preparing", "out_for_delivery"].includes(o.status),
+        );
+      }
+      if (adminState.orderFilter === "delivered") {
+        return adminState.orders.filter((o) => o.status === "delivered");
+      }
+      if (adminState.orderFilter === "pending") {
+        return adminState.orders.filter((o) => o.status === "pending");
+      }
+      return adminState.orders;
+    }
+
+    function renderOrders() {
+      const container = document.getElementById("admin-orders-list");
+      const list = getFilteredOrders();
+
+      if (list.length === 0) {
+        const emptyMessages = {
+          active: "Nenhum pedido ativo na fila agora. Novos pedidos pagos aparecerão aqui automaticamente.",
+          delivered: "Nenhum pedido entregue ainda.",
+          pending: "Nenhum pedido aguardando pagamento Pix.",
+          all: "Nenhum pedido encontrado.",
+        };
+        container.innerHTML = `
+          <div class="rounded-3xl bg-chocolate-card border border-chocolate-border p-8 text-center text-xs text-chocolate-muted">
+            ${emptyMessages[adminState.orderFilter] || "Sem pedidos."}
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list
+        .map((order) => {
+          const shortId = order.id.split("-")[0].toUpperCase();
+          const meta = STATUS_FLOW[order.status] || STATUS_FLOW.pending;
+          const waDigits = String(order.customer_whatsapp || "").replace(/\D/g, "");
+          const isPickup = order.full_address === "Retirada no Local";
+
+          const itemsHtml = (order.items || [])
+            .map((item) => {
+              const flavorsStr =
+                Array.isArray(item.flavors) && item.flavors.length > 0
+                  ? item.flavors.map((f) => `${f.units}x ${escapeHTML(f.name)}`).join(", ")
+                  : "";
+              return `
+                <li class="rounded-xl bg-white border border-chocolate-border/80 px-3 py-2">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-bold text-chocolate-ink">${item.quantity}x ${escapeHTML(item.name)}</span>
+                    <span class="font-semibold text-chocolate tabular-nums">${formatBRL(item.subtotal)}</span>
+                  </div>
+                  ${
+                    flavorsStr
+                      ? `<p class="text-xs font-semibold text-chocolate-sprinkle mt-0.5">↳ ${flavorsStr}</p>`
+                      : ""
+                  }
+                </li>
+              `;
+            })
+            .join("");
+
+          return `
+            <article class="rounded-3xl bg-chocolate-card border border-chocolate-border p-4 space-y-3.5">
+              <!-- Topo do card -->
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-chocolate-ink">#${shortId}</span>
+                    <span class="text-[11px] text-chocolate-muted">${escapeHTML(formatTime(order.created_at))}</span>
+                  </div>
+                  <p class="text-sm font-semibold text-chocolate-ink mt-0.5">${escapeHTML(order.customer_name)}</p>
+                </div>
+                <div class="text-right">
+                  <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}">
+                    ${escapeHTML(meta.label)}
+                  </span>
+                  <p class="text-sm font-bold text-chocolate mt-1 tabular-nums">${formatBRL(order.total_amount)}</p>
+                </div>
+              </div>
+
+              <!-- Itens e Sabores para montagem na cozinha -->
+              <ul class="space-y-1.5">
+                ${itemsHtml}
+              </ul>
+
+              <!-- Endereço + Ações rápidas (Copiar Uber + WhatsApp) -->
+              <div class="rounded-2xl bg-white border border-chocolate-border/80 p-3 space-y-2">
+                <div class="flex items-center justify-between text-[11px] text-chocolate-muted">
+                  <span class="font-semibold text-chocolate-ink">${escapeHTML(order.delivery_zone)}</span>
+                  <span>Frete: ${Number(order.delivery_fee) > 0 ? formatBRL(order.delivery_fee) : "Grátis"}</span>
+                </div>
+                <p class="text-xs text-chocolate-ink break-words leading-snug">
+                  ${escapeHTML(order.full_address)}
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  ${
+                    !isPickup
+                      ? `
+                        <button
+                          type="button"
+                          data-copy-address="${escapeHTML(order.full_address)}"
+                          class="flex-1 rounded-xl bg-chocolate-card hover:bg-chocolate-border/70 border border-chocolate-border text-chocolate-ink text-xs font-semibold py-2 px-3 cursor-pointer"
+                        >
+                          Copiar p/ Uber
+                        </button>
+                      `
+                      : ""
+                  }
+                  <a
+                    href="https://wa.me/${waDigits}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex-1 text-center rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold py-2 px-3"
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              </div>
+
+              <!-- Botão gigante de 1 toque para avançar o status -->
+              ${
+                meta.nextStatus
+                  ? `
+                    <div class="space-y-2">
+                      <button
+                        type="button"
+                        data-advance-order="${escapeHTML(order.id)}"
+                        data-next-status="${escapeHTML(meta.nextStatus)}"
+                        class="w-full rounded-2xl ${meta.nextBtnClass} font-bold text-sm py-3.5 px-4 shadow-sm active:scale-[0.99] transition-all cursor-pointer"
+                      >
+                        ${escapeHTML(meta.nextLabel)} →
+                      </button>
+                    </div>
+                  `
+                  : ""
+              }
+
+              <!-- Seletor manual discreto para corrigir status se necessário -->
+              ${
+                ["paid", "preparing", "out_for_delivery", "delivered"].includes(order.status)
+                  ? `
+                    <div class="flex items-center justify-end gap-2 text-[11px] text-chocolate-muted pt-0.5">
+                      <label>Alterar status:</label>
+                      <select
+                        data-manual-status="${escapeHTML(order.id)}"
+                        class="rounded-lg border border-chocolate-border bg-white px-2 py-1 text-[11px] font-medium text-chocolate-ink"
+                      >
+                        <option value="paid" ${order.status === "paid" ? "selected" : ""}>Pago / Recebido</option>
+                        <option value="preparing" ${order.status === "preparing" ? "selected" : ""}>Em Preparo</option>
+                        <option value="out_for_delivery" ${order.status === "out_for_delivery" ? "selected" : ""}>Saiu para Entrega</option>
+                        <option value="delivered" ${order.status === "delivered" ? "selected" : ""}>Entregue</option>
+                      </select>
+                    </div>
+                  `
+                  : ""
+              }
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function updateOrderStatus(orderId, newStatus) {
+      const { error } = await sb
+        .from("orders")
+        .update({ status: newStatus, updated_at: new Date().toISOString() })
+        .eq("id", orderId);
+
+      if (error) {
+        console.error("[Admin] Erro ao atualizar status:", error);
+        showToast("Erro ao atualizar status do pedido.");
+        return;
+      }
+
+      const label = STATUS_FLOW[newStatus]?.label || newStatus;
+      showToast(`Status atualizado: ${label}`);
+      await loadOrders(true);
+    }
+
+    // ------------------------------------------------------------------------
+    // Carregamento e Controle de Sabores / Estoque
+    // ------------------------------------------------------------------------
+    async function loadFlavors(silent = false) {
+      const { data, error } = await sb
+        .from("flavors")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true });
+
+      if (error) {
+        console.error("[Admin] Erro ao carregar sabores:", error);
+        if (!silent) showToast("Erro ao carregar sabores.");
+        return;
+      }
+
+      adminState.flavors = data || [];
+      renderFlavors();
+    }
+
+    function renderFlavors() {
+      const container = document.getElementById("admin-flavors-list");
+
+      if (adminState.flavors.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-3xl bg-chocolate-card border border-chocolate-border p-8 text-center text-xs text-chocolate-muted">
+            Nenhum sabor cadastrado ainda. Clique em "+ Novo Sabor".
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = adminState.flavors
+        .map((flavor) => {
+          const stockColor =
+            flavor.stock_units === 0
+              ? "text-red-700 bg-red-50 border-red-200"
+              : flavor.stock_units <= 4
+                ? "text-amber-800 bg-amber-50 border-amber-200"
+                : "text-chocolate bg-white border-chocolate-border";
+
+          return `
+            <article class="rounded-3xl bg-chocolate-card border border-chocolate-border p-4 space-y-3.5 ${!flavor.is_available ? "opacity-75" : ""}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-base font-bold text-chocolate-ink">${escapeHTML(flavor.name)}</h3>
+                    <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
+                      flavor.is_available
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-gray-200 text-gray-700"
+                    }">
+                      ${flavor.is_available ? "Ativo" : "Pausado"}
+                    </span>
+                  </div>
+                  ${
+                    flavor.description
+                      ? `<p class="text-xs text-chocolate-muted mt-0.5">${escapeHTML(flavor.description)}</p>`
+                      : ""
+                  }
+                </div>
+
+                <!-- Switch Ativar / Pausar -->
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked="${flavor.is_available ? "true" : "false"}"
+                  aria-label="Ativar ou pausar ${escapeHTML(flavor.name)}"
+                  data-toggle-flavor="${escapeHTML(flavor.id)}"
+                  class="switch-track ${flavor.is_available ? "is-on" : ""} shrink-0 cursor-pointer"
+                >
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+
+              <!-- Ajuste rápido de estoque -->
+              <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-chocolate-border/70">
+                <div class="inline-flex items-center gap-2">
+                  <span class="text-xs text-chocolate-muted">Estoque:</span>
+                  <span class="inline-flex items-center rounded-xl border px-3 py-1 text-base font-bold tabular-nums ${stockColor}">
+                    ${flavor.stock_units} un.
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-stock-delta="-5" data-flavor-id="${escapeHTML(flavor.id)}" class="rounded-xl border border-chocolate-border bg-white hover:bg-chocolate-border/40 px-2.5 py-2 text-xs font-bold text-chocolate-ink cursor-pointer">-5</button>
+                  <button type="button" data-stock-delta="-1" data-flavor-id="${escapeHTML(flavor.id)}" class="rounded-xl border border-chocolate-border bg-white hover:bg-chocolate-border/40 px-3 py-2 text-xs font-bold text-chocolate-ink cursor-pointer">-1</button>
+                  <button type="button" data-stock-delta="1" data-flavor-id="${escapeHTML(flavor.id)}" class="rounded-xl bg-chocolate hover:bg-chocolate-hover text-white px-3 py-2 text-xs font-bold cursor-pointer">+1</button>
+                  <button type="button" data-stock-delta="5" data-flavor-id="${escapeHTML(flavor.id)}" class="rounded-xl bg-chocolate hover:bg-chocolate-hover text-white px-2.5 py-2 text-xs font-bold cursor-pointer">+5</button>
+                  <button type="button" data-stock-delta="10" data-flavor-id="${escapeHTML(flavor.id)}" class="rounded-xl bg-chocolate-sprinkle hover:bg-chocolate text-white px-2.5 py-2 text-xs font-bold cursor-pointer">+10</button>
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    async function toggleFlavorAvailability(flavorId) {
+      const flavor = adminState.flavors.find((f) => f.id === flavorId);
+      if (!flavor) return;
+
+      const nextState = !flavor.is_available;
+      const { error } = await sb
+        .from("flavors")
+        .update({ is_available: nextState, updated_at: new Date().toISOString() })
+        .eq("id", flavorId);
+
+      if (error) {
+        console.error("[Admin] Erro ao alternar sabor:", error);
+        showToast("Erro ao atualizar sabor.");
+        return;
+      }
+
+      showToast(`${flavor.name}: ${nextState ? "Ativado" : "Pausado"}`);
+      await loadFlavors(true);
+    }
+
+    async function adjustFlavorStock(flavorId, delta) {
+      const flavor = adminState.flavors.find((f) => f.id === flavorId);
+      if (!flavor) return;
+
+      const nextStock = Math.max(0, Number(flavor.stock_units || 0) + delta);
+      const { error } = await sb
+        .from("flavors")
+        .update({ stock_units: nextStock, updated_at: new Date().toISOString() })
+        .eq("id", flavorId);
+
+      if (error) {
+        console.error("[Admin] Erro ao atualizar estoque:", error);
+        showToast("Erro ao atualizar estoque.");
+        return;
+      }
+
+      flavor.stock_units = nextStock;
+      renderFlavors();
+      showToast(`${flavor.name}: ${nextStock} un. em estoque`);
+    }
+
+    async function createNewFlavor(event) {
+      event.preventDefault();
+      const name = document.getElementById("new-flavor-name").value.trim();
+      const description = document.getElementById("new-flavor-desc").value.trim();
+      const stockUnits = Math.max(0, parseInt(document.getElementById("new-flavor-stock").value || "0", 10));
+
+      if (name.length < 2) {
+        showToast("Digite o nome do sabor.");
+        return;
+      }
+
+      const id = slugify(name);
+      const nextSort =
+        adminState.flavors.reduce((max, f) => Math.max(max, Number(f.sort_order || 0)), 0) + 1;
+
+      const { error } = await sb.from("flavors").insert({
+        id,
+        name,
+        description,
+        is_available: true,
+        stock_units: stockUnits,
+        sort_order: nextSort,
+      });
+
+      if (error) {
+        console.error("[Admin] Erro ao criar sabor:", error);
+        showToast("Não foi possível criar (verifique se o nome já existe).");
+        return;
+      }
+
+      document.getElementById("new-flavor-form").reset();
+      document.getElementById("new-flavor-form").classList.add("hidden");
+      showToast(`Sabor "${name}" adicionado!`);
+      await loadFlavors(true);
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadOrders(true), loadFlavors(true)]);
+    }
+
+    function switchAdminTab(tab) {
+      adminState.tab = tab;
+      const isOrders = tab === "orders";
+      document.getElementById("panel-orders").classList.toggle("hidden", !isOrders);
+      document.getElementById("panel-flavors").classList.toggle("hidden", isOrders);
+      document.getElementById("admin-tab-orders").classList.toggle("is-active", isOrders);
+      document.getElementById("admin-tab-flavors").classList.toggle("is-active", !isOrders);
+      document.getElementById("admin-tab-orders").classList.toggle("text-chocolate-muted", !isOrders);
+      document.getElementById("admin-tab-flavors").classList.toggle("text-chocolate-muted", isOrders);
+    }
+
+    // ------------------------------------------------------------------------
+    // Inicialização e Eventos
+    // ------------------------------------------------------------------------
+    async function initAdmin() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        showAuthenticatedUI(session.user);
+      } else {
+        showLoginUI();
+      }
+
+      sb.auth.onAuthStateChange((_event, sessionState) => {
+        if (sessionState?.user) {
+          showAuthenticatedUI(sessionState.user);
+        } else {
+          showLoginUI();
+        }
+      });
+
+      // Login
+      document.getElementById("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("login-email").value.trim();
+        const password = document.getElementById("login-password").value;
+        const errBox = document.getElementById("login-error");
+        const btn = document.getElementById("login-submit-btn");
+
+        errBox.classList.add("hidden");
+        btn.disabled = true;
+        btn.textContent = "Entrando...";
+
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+
+        btn.disabled = false;
+        btn.textContent = "Entrar no Painel";
+
+        if (error) {
+          errBox.textContent = "E-mail ou senha inválidos. Verifique suas credenciais.";
+          errBox.classList.remove("hidden");
+        }
+      });
+
+      // Logout e Refresh
+      document.getElementById("logout-btn").addEventListener("click", async () => {
+        await sb.auth.signOut();
+      });
+      document.getElementById("refresh-all-btn").addEventListener("click", async () => {
+        await refreshAll();
+        showToast("Dados atualizados!");
+      });
+
+      // Abas
+      document.getElementById("admin-tab-orders").addEventListener("click", () => switchAdminTab("orders"));
+      document.getElementById("admin-tab-flavors").addEventListener("click", () => switchAdminTab("flavors"));
+
+      // Filtros de pedidos
+      document.querySelectorAll("button[data-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          adminState.orderFilter = btn.dataset.filter;
+          document.querySelectorAll("button[data-filter]").forEach((b) => {
+            const active = b.dataset.filter === adminState.orderFilter;
+            b.classList.toggle("is-active", active);
+            b.classList.toggle("text-chocolate-muted", !active);
+          });
+          renderOrders();
+        });
+      });
+
+      // Novo sabor
+      document.getElementById("toggle-new-flavor-btn").addEventListener("click", () => {
+        document.getElementById("new-flavor-form").classList.toggle("hidden");
+      });
+      document.getElementById("cancel-new-flavor-btn").addEventListener("click", () => {
+        document.getElementById("new-flavor-form").classList.add("hidden");
+      });
+      document.getElementById("new-flavor-form").addEventListener("submit", createNewFlavor);
+
+      // Delegação de cliques (pedidos + sabores)
+      document.addEventListener("click", (event) => {
+        const copyBtn = event.target.closest("button[data-copy-address]");
+        if (copyBtn) {
+          copyText(copyBtn.dataset.copyAddress, "Endereço copiado para o Uber Entregas!");
+          return;
+        }
+
+        const advanceBtn = event.target.closest("button[data-advance-order]");
+        if (advanceBtn) {
+          advanceBtn.disabled = true;
+          updateOrderStatus(advanceBtn.dataset.advanceOrder, advanceBtn.dataset.nextStatus);
+          return;
+        }
+
+        const toggleBtn = event.target.closest("button[data-toggle-flavor]");
+        if (toggleBtn) {
+          toggleFlavorAvailability(toggleBtn.dataset.toggleFlavor);
+          return;
+        }
+
+        const stockBtn = event.target.closest("button[data-stock-delta][data-flavor-id]");
+        if (stockBtn) {
+          adjustFlavorStock(stockBtn.dataset.flavorId, parseInt(stockBtn.dataset.stockDelta, 10));
+        }
+      });
+
+      // Alteração manual de status via select
+      document.addEventListener("change", (event) => {
+        const select = event.target.closest("select[data-manual-status]");
+        if (select) {
+          updateOrderStatus(select.dataset.manualStatus, select.value);
+        }
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", initAdmin);
+  </script>
+</body>
+</html>

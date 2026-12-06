@@ -1,15 +1,22 @@
 // ============================================================================
-// LA DOLCE BRASIL — Edge Function: mp-webhook
+// LA DOLCE BRASIL — Edge Function: mp-webhook (v2: Baixa de Estoque + Sabores)
 // Responsabilidade:
 //   1. Receber notificações do Mercado Pago (Webhooks v1 ou IPN).
 //   2. Consultar diretamente GET /v1/payments/{id} usando MP_ACCESS_TOKEN
-//      para confirmar na fonte que o status real é "approved".
-//   3. Atualizar o pedido no Supabase de 'pending' -> 'paid' de forma ATÔMICA
-//      (bloqueia envio duplicado se o webhook bater duas vezes simultaneamente).
-//   4. Disparar notificação HTML no Telegram pronta para o Uber Entregas.
+//      para confirmar que o status real é "approved".
+//   3. Atualizar o pedido no Supabase de 'pending' -> 'paid' de forma ATÔMICA.
+//   4. Dar baixa atômica em stock_units (RPC deduct_order_stock).
+//   5. Disparar notificação HTML no Telegram com os sabores de cada caixa e
+//      o bloco <code> com o endereço em 1 linha para o Uber Entregas.
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+interface OrderItemFlavor {
+  id: string;
+  name: string;
+  units: number;
+}
 
 interface OrderItem {
   id: string;
@@ -17,6 +24,7 @@ interface OrderItem {
   quantity: number;
   unit_price: number;
   subtotal: number;
+  flavors?: OrderItemFlavor[];
 }
 
 interface OrderRecord {
@@ -43,9 +51,6 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-/**
- * Escapa caracteres especiais HTML para evitar quebra de formatação na API do Telegram.
- */
 function escapeHtml(text: string): string {
   return String(text)
     .replace(/&/g, "&amp;")
@@ -60,16 +65,12 @@ function formatBRL(value: number): string {
   });
 }
 
-/**
- * Extrai o ID do pagamento tanto do formato Webhooks v1 (JSON) quanto IPN (Query String).
- */
 async function extractPaymentId(req: Request): Promise<string | null> {
   const url = new URL(req.url);
   const queryType = url.searchParams.get("type") || url.searchParams.get("topic");
   const queryDataId =
     url.searchParams.get("data.id") || url.searchParams.get("id");
 
-  // Tenta ler o corpo JSON (quando enviado pelo Mercado Pago)
   let body: Record<string, unknown> | null = null;
   try {
     const rawText = await req.text();
@@ -90,8 +91,6 @@ async function extractPaymentId(req: Request): Promise<string | null> {
           : null;
 
   const effectiveType = bodyType || queryType;
-
-  // Ignora eventos que não sejam de pagamento (ex: merchant_order)
   if (effectiveType && effectiveType !== "payment") {
     return null;
   }
@@ -114,8 +113,24 @@ async function extractPaymentId(req: Request): Promise<string | null> {
 }
 
 /**
- * Monta e envia a mensagem operacional no Telegram para despacho rápido no Uber Entregas.
+ * Formata cada item detalhando os sabores escolhidos dentro da caixa.
+ * Ex: • 1x Caixa Degustação (2x Tradicional, 2x Leite Ninho) — R$ 27,90
  */
+function formatOrderItemsForTelegram(items: OrderItem[]): string {
+  return (items || [])
+    .map((item) => {
+      const hasFlavors = Array.isArray(item.flavors) && item.flavors.length > 0;
+      const flavorsSummary = hasFlavors
+        ? ` (${item.flavors!
+            .map((f) => `${f.units}x ${escapeHtml(f.name)}`)
+            .join(", ")})`
+        : "";
+
+      return `• <b>${item.quantity}x ${escapeHtml(item.name)}</b>${flavorsSummary} — ${formatBRL(item.subtotal)}`;
+    })
+    .join("\n");
+}
+
 async function sendTelegramNotification(
   botToken: string,
   chatId: string,
@@ -126,23 +141,16 @@ async function sendTelegramNotification(
   const feeFormatted =
     Number(order.delivery_fee) > 0 ? formatBRL(order.delivery_fee) : "Grátis";
 
-  const itemsLines = (order.items || [])
-    .map(
-      (item) =>
-        `• <b>${item.quantity}x</b> ${escapeHtml(item.name)} — ${formatBRL(item.subtotal)}`,
-    )
-    .join("\n");
-
+  const itemsLines = formatOrderItemsForTelegram(order.items);
   const whatsappDigits = order.customer_whatsapp.replace(/\D/g, "");
   const whatsappUrl = `https://wa.me/${whatsappDigits}`;
   const isPickup = order.full_address === "Retirada no Local";
 
-  // Mensagem estruturada com bloco <code> isolado para copiar o endereço em 1 toque
   const messageLines = [
     `🍫 <b>NOVO PEDIDO PAGO — LA DOLCE</b>`,
     `🆔 Pedido: <b>#${shortId}</b> | 💰 Total: <b>${totalFormatted}</b>`,
     ``,
-    `📦 <b>Itens:</b>`,
+    `📦 <b>Itens e Sabores:</b>`,
     itemsLines,
     ``,
     `🚚 <b>Entrega:</b> ${escapeHtml(order.delivery_zone)} (${feeFormatted})`,
@@ -162,7 +170,6 @@ async function sendTelegramNotification(
     disable_web_page_preview: true,
   };
 
-  // Tenta até 2 vezes para absorver oscilações momentâneas de rede
   for (let attempt = 1; attempt <= 2; attempt++) {
     const resp = await fetch(telegramEndpoint, {
       method: "POST",
@@ -192,7 +199,6 @@ async function sendTelegramNotification(
 // HANDLER PRINCIPAL
 // ----------------------------------------------------------------------------
 Deno.serve(async (req: Request) => {
-  // Mercado Pago pode validar a URL ou enviar POST
   if (req.method === "GET") {
     return jsonResponse({ status: "webhook online" }, 200);
   }
@@ -219,14 +225,12 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Configuração incompleta." }, 500);
     }
 
-    // 1. Extrai o payment_id da notificação
     const paymentId = await extractPaymentId(req);
     if (!paymentId) {
-      // Retorna 200 para que o Mercado Pago não fique reenviando eventos ignoráveis
       return jsonResponse({ received: true, ignored: true }, 200);
     }
 
-    // 2. SEGURANÇA: Nunca confia no payload do webhook — consulta a API oficial do Mercado Pago
+    // Consulta a API oficial do Mercado Pago para confirmar status real
     const mpResp = await fetch(
       `https://api.mercadopago.com/v1/payments/${paymentId}`,
       {
@@ -244,7 +248,6 @@ Deno.serve(async (req: Request) => {
         mpResp.status,
         mpErr,
       );
-      // Retorna 500 apenas se erro de servidor/rede do MP para permitir retentativa
       return jsonResponse(
         { error: "Falha ao consultar pagamento no Mercado Pago." },
         mpResp.status >= 500 ? 500 : 200,
@@ -263,11 +266,10 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false },
     });
 
-    // Se o pagamento foi cancelado ou expirado, reflete no banco (apenas se ainda estiver 'pending')
     if (mpStatus === "cancelled" || mpStatus === "rejected") {
       const cancelQuery = supabase
         .from("orders")
-        .update({ status: "cancelled" })
+        .update({ status: "cancelled", updated_at: new Date().toISOString() })
         .eq("status", "pending");
 
       if (externalRef) {
@@ -279,20 +281,18 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ received: true, status: mpStatus }, 200);
     }
 
-    // Só avança para 'paid' + Telegram se o status real no Mercado Pago for exatamente "approved"
     if (mpStatus !== "approved") {
       return jsonResponse({ received: true, status: mpStatus }, 200);
     }
 
-    // 3. ATUALIZAÇÃO ATÔMICA E IDEMPOTENTE ('pending' -> 'paid')
-    // O filtro .eq("status", "pending") garante no nível de lock de linha do PostgreSQL
-    // que, mesmo se 2 webhooks chegarem no mesmo milissegundo, APENAS UM atualizará a linha
-    // e APENAS UM disparará a mensagem no Telegram.
+    // Atualização atômica e idempotente ('pending' -> 'paid')
+    const nowIso = new Date().toISOString();
     let updateQuery = supabase
       .from("orders")
       .update({
         status: "paid",
-        paid_at: new Date().toISOString(),
+        paid_at: nowIso,
+        updated_at: nowIso,
         mp_payment_id: paymentId,
       })
       .eq("status", "pending");
@@ -311,7 +311,6 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!updatedRows || updatedRows.length === 0) {
-      // Pedido já estava 'paid' (webhook duplicado) ou não pertence a este sistema
       console.log(
         `[mp-webhook] Pagamento ${paymentId} ignorado (já processado ou não encontrado como pending).`,
       );
@@ -320,19 +319,31 @@ Deno.serve(async (req: Request) => {
 
     const paidOrder = updatedRows[0] as OrderRecord;
 
-    // Verificação adicional de integridade do valor pago
-    const paidAmount = Number(payment.transaction_amount ?? 0);
-    const expectedAmount = Number(paidOrder.total_amount ?? 0);
-    if (Math.abs(paidAmount - expectedAmount) > 0.01) {
-      console.warn(
-        `[mp-webhook] Divergência de valor no pedido ${paidOrder.id}: pago=${paidAmount}, esperado=${expectedAmount}`,
+    // Baixa atômica de estoque na tabela public.flavors via RPC
+    const { data: stockResult, error: stockError } = await supabase.rpc(
+      "deduct_order_stock",
+      { p_order_id: paidOrder.id },
+    );
+
+    if (stockError) {
+      console.error(
+        `[mp-webhook] Erro ao baixar estoque do pedido ${paidOrder.id}:`,
+        stockError,
+      );
+    } else {
+      console.log(
+        `[mp-webhook] Estoque atualizado para pedido ${paidOrder.id}:`,
+        JSON.stringify(stockResult),
       );
     }
 
-    // 4. Dispara a notificação no Telegram formatada para Uber Entregas
+    // Dispara notificação no Telegram com sabores + bloco <code> do endereço
     await sendTelegramNotification(telegramBotToken, telegramChatId, paidOrder);
 
-    return jsonResponse({ received: true, order_id: paidOrder.id, status: "paid" }, 200);
+    return jsonResponse(
+      { received: true, order_id: paidOrder.id, status: "paid" },
+      200,
+    );
   } catch (err) {
     console.error("[mp-webhook] Erro inesperado:", err);
     return jsonResponse({ error: "Erro interno no webhook." }, 500);
