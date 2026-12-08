@@ -1,11 +1,13 @@
 // ============================================================================
-// LA DOLCE BRASIL — Edge Function: create-order (v2: Sabores & Estoque)
+// LA DOLCE BRASIL — Edge Function: create-order (v3: Pronta Entrega + Encomendas)
 // Responsabilidade:
 //   1. Validar itens, sabores (unidades exatas de 60g), zona e dados do cliente.
-//   2. Validar NO SERVIDOR se os sabores estão ativos e têm stock_units suficientes.
-//   3. Recalcular preços e taxa de entrega NO SERVIDOR (trava anti-fraude).
-//   4. Persistir o pedido como 'pending' no Supabase.
-//   5. Gerar cobrança Pix no Mercado Pago (com expiração e idempotência).
+//   2. Suportar order_type ('delivery_now' | 'scheduled'), scheduled_date (min +3d BRT),
+//      scheduled_time_slot e payment_plan ('full' | 'deposit_50').
+//   3. Validar estoque imediato para pronta-entrega (encomendas são sob produção).
+//   4. Recalcular preços, taxa, amount_paid_now e remaining_balance NO SERVIDOR.
+//   5. Persistir o pedido como 'pending' no Supabase e notificar o Telegram.
+//   6. Gerar cobrança Pix no Mercado Pago usando amount_paid_now.
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -46,41 +48,19 @@ const CATALOG: Record<string, CatalogProduct> = {
 };
 
 // ----------------------------------------------------------------------------
-// 2. ZONAS E TAXAS DE ENTREGA (Espelhado com /js/app.js — em CENTAVOS)
+// 2. MODALIDADES E TAXAS DE ENTREGA (Espelhado com /js/app.js — em CENTAVOS)
 // ----------------------------------------------------------------------------
-interface DeliveryZone {
-  id: string;
-  label: string;
-  feeCents: number;
-  requiresAddress: boolean;
-}
+const LOCAL_DELIVERY_FEE_CENTS = 800; // R$ 8,00 (Taxa padrão local)
 
-const DELIVERY_ZONES: Record<string, DeliveryZone> = {
-  retirada: {
-    id: "retirada",
-    label: "Retirada no Local",
-    feeCents: 0, // R$ 0,00
-    requiresAddress: false,
-  },
-  "centro-recreio": {
-    id: "centro-recreio",
-    label: "Centro / Recreio",
-    feeCents: 800, // R$ 8,00
-    requiresAddress: true,
-  },
-  "centro-luz": {
-    id: "centro-luz",
-    label: "Centro / Luz (Nova Iguaçu)",
-    feeCents: 800, // R$ 8,00 (alias de compatibilidade)
-    requiresAddress: true,
-  },
-  "demais-bairros": {
-    id: "demais-bairros",
-    label: "Demais Bairros",
-    feeCents: 1200, // R$ 12,00
-    requiresAddress: true,
-  },
-};
+type DeliveryMode = "retirada" | "entrega-local" | "frete-a-combinar";
+
+interface ResolvedDelivery {
+  mode: DeliveryMode;
+  deliveryZone: string; // "Retirada no Local" ou Bairro / Cidade informado pelo cliente
+  feeCents: number;
+  isPickup: boolean;
+  isFreightToArrange: boolean;
+}
 
 interface FlavorRow {
   id: string;
@@ -92,6 +72,12 @@ interface FlavorRow {
 const MAX_ITEMS_PER_ORDER = 25;
 const MAX_QTY_PER_LINE = 20;
 const PIX_EXPIRATION_MINUTES = 30;
+const MIN_SCHEDULE_LEAD_DAYS = 3;
+const MAX_SCHEDULE_LEAD_DAYS = 365;
+const YMD_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+type OrderType = "delivery_now" | "scheduled";
+type PaymentPlan = "full" | "deposit_50";
 
 // ----------------------------------------------------------------------------
 // 3. HELPERS DE CORS, RESPOSTA E VALIDAÇÃO
@@ -150,15 +136,71 @@ function formatBrasiliaDateTime(date: Date): string {
 }
 
 /**
- * Envia notificação imediata de Novo Pedido para o Telegram do admin assim que
- * o registro é inserido em public.orders. Nunca interrompe o fluxo do cliente.
+ * Retorna a data atual no fuso horário de Brasília (America/Sao_Paulo) no formato YYYY-MM-DD.
+ */
+function getBrasiliaTodayYMD(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = parts.find((p) => p.type === "year")!.value;
+  const month = parts.find((p) => p.type === "month")!.value;
+  const day = parts.find((p) => p.type === "day")!.value;
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Soma N dias calendário a uma data YYYY-MM-DD usando aritmética UTC sem drift de fuso.
+ */
+function addDaysToYMD(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d + days));
+  const yy = String(utc.getUTCFullYear()).padStart(4, "0");
+  const mm = String(utc.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(utc.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+/**
+ * Verifica se uma string YYYY-MM-DD corresponde a uma data calendário real.
+ */
+function isValidCalendarYMD(ymd: string): boolean {
+  if (!YMD_REGEX.test(ymd)) return false;
+  const [y, m, d] = ymd.split("-").map(Number);
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  return (
+    utc.getUTCFullYear() === y &&
+    utc.getUTCMonth() + 1 === m &&
+    utc.getUTCDate() === d
+  );
+}
+
+/**
+ * Formata YYYY-MM-DD para DD/MM/YYYY.
+ */
+function formatYMDToBR(ymd: string): string {
+  const [y, m, d] = ymd.split("-");
+  if (!y || !m || !d) return ymd;
+  return `${d}/${m}/${y}`;
+}
+
+/**
+ * Envia notificação imediata de Novo Pedido / Nova Encomenda para o Telegram do admin
+ * assim que o registro é inserido em public.orders. Nunca interrompe o fluxo do cliente.
  */
 async function sendNewOrderTelegramNotification(params: {
   shortId: string;
   createdAt: Date;
+  orderType: OrderType;
+  scheduledDate: string | null;
+  scheduledTimeSlot: string | null;
+  paymentPlan: PaymentPlan;
   customerName: string;
   customerWhatsapp: string;
   isPickup: boolean;
+  isFreightToArrange: boolean;
   deliveryZoneLabel: string;
   deliveryFee: number;
   fullAddress: string;
@@ -172,6 +214,8 @@ async function sendNewOrderTelegramNotification(params: {
     flavors: Array<{ name: string; units: number }>;
   }>;
   totalAmount: number;
+  amountPaidNow: number;
+  remainingBalance: number;
 }): Promise<void> {
   const telegramBotToken = Deno.env.get("TELEGRAM_BOT_TOKEN");
   const telegramChatId = Deno.env.get("TELEGRAM_CHAT_ID");
@@ -198,9 +242,17 @@ async function sendNewOrderTelegramNotification(params: {
       })
       .join("\n");
 
-    const modalidadeLine = params.isPickup
-      ? `🏪 <b>Modalidade:</b> Retirada no Local (Grátis)`
-      : `🛵 <b>Modalidade:</b> Entrega — ${escapeHtml(params.deliveryZoneLabel)} (${feeLabel})`;
+    const deliveryInfoLines: string[] = params.isPickup
+      ? [`🏪 <b>Modalidade:</b> Retirada no Local (Grátis)`]
+      : params.isFreightToArrange
+        ? [
+            `🚚 <b>FRETE A COMBINAR (Verificar distância/rota)</b>`,
+            `🏙️ <b>Bairro / Cidade:</b> ${escapeHtml(params.deliveryZoneLabel)}`,
+          ]
+        : [
+            `🛵 <b>Entrega via Delivery / Encomenda:</b> Taxa padrão (${feeLabel})`,
+            `🏙️ <b>Bairro / Cidade:</b> ${escapeHtml(params.deliveryZoneLabel)}`,
+          ];
 
     const extraNotesLines: string[] = [];
     if (!params.isPickup && params.complement) {
@@ -213,25 +265,76 @@ async function sendNewOrderTelegramNotification(params: {
       extraNotesLines.push(`📝 <b>Observações:</b> ${escapeHtml(params.notes)}`);
     }
 
-    const messageLines = [
-      `🍫 <b>NOVO PEDIDO — LA DOLCE BRASIL</b>`,
-      `🆔 Pedido: <b>#${escapeHtml(params.shortId)}</b> | 🕒 ${escapeHtml(formatBrasiliaDateTime(params.createdAt))}`,
-      `📌 Status: <b>⏳ Aguardando pagamento Pix</b>`,
-      ``,
-      `👤 <b>Cliente:</b> ${escapeHtml(params.customerName)}`,
-      `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
-      ``,
-      `📦 <b>Caixas e Sabores:</b>`,
-      itemsLines,
-      ``,
-      modalidadeLine,
-      ...extraNotesLines,
-      params.isPickup
-        ? `📍 <b>Local:</b> <code>Retirada no Local</code>`
-        : `📍 <b>Endereço completo:</b>\n<code>${escapeHtml(params.fullAddress)}</code>`,
-      ``,
-      `💰 <b>Valor Total:</b> <b>${formatBRL(params.totalAmount)}</b>`,
-    ];
+    const isScheduled = params.orderType === "scheduled";
+    const isDeposit50 = params.paymentPlan === "deposit_50";
+    const deliveryWord = params.isPickup ? "retirada" : "entrega";
+    const freightRemainingSuffix = params.isFreightToArrange ? " + frete a combinar" : "";
+
+    const scheduledTotalsLines = params.isFreightToArrange
+      ? [
+          `💰 <b>Total dos Produtos (sem frete):</b> <b>${formatBRL(params.totalAmount)}</b>`,
+          isDeposit50
+            ? `💳 <b>Sinal Pix gerado agora (50% produtos):</b> <b>${formatBRL(params.amountPaidNow)}</b>`
+            : `💳 <b>Pix gerado agora (100% produtos):</b> <b>${formatBRL(params.amountPaidNow)}</b>`,
+          isDeposit50
+            ? `💵 <b>Restante a cobrar na ${deliveryWord}:</b> <b>${formatBRL(params.remainingBalance)}</b>${freightRemainingSuffix}`
+            : `🚚 <b>Frete:</b> A combinar via WhatsApp conforme a região`,
+        ]
+      : [
+          `💰 <b>Total do Pedido:</b> <b>${formatBRL(params.totalAmount)}</b>`,
+          isDeposit50
+            ? `💳 <b>Sinal Pix gerado agora (50%):</b> <b>${formatBRL(params.amountPaidNow)}</b>`
+            : `💳 <b>Pix gerado agora (100%):</b> <b>${formatBRL(params.amountPaidNow)}</b>`,
+          `💵 <b>Restante a cobrar na ${deliveryWord}:</b> <b>${formatBRL(params.remainingBalance)}</b>`,
+        ];
+
+    const immediateTotalsLines = params.isFreightToArrange
+      ? [
+          `💰 <b>Valor dos Produtos (sem frete):</b> <b>${formatBRL(params.totalAmount)}</b>`,
+          `🚚 <b>Frete:</b> A combinar via WhatsApp conforme a região`,
+        ]
+      : [`💰 <b>Valor Total:</b> <b>${formatBRL(params.totalAmount)}</b>`];
+
+    const messageLines: string[] = isScheduled
+      ? [
+          `📅 <b>NOVA ENCOMENDA AGENDADA</b>`,
+          `🆔 Encomenda: <b>#${escapeHtml(params.shortId)}</b> | 🕒 Criada em ${escapeHtml(formatBrasiliaDateTime(params.createdAt))}`,
+          `🗓️ <b>Data e Período:</b> <b>${escapeHtml(formatYMDToBR(params.scheduledDate || ""))}</b> — ${escapeHtml(params.scheduledTimeSlot || "")}`,
+          `📌 Status: <b>⏳ Aguardando pagamento ${isDeposit50 ? "do sinal Pix (50%)" : "Pix (100%)"}</b>`,
+          ``,
+          `👤 <b>Cliente:</b> ${escapeHtml(params.customerName)}`,
+          `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
+          ``,
+          `📦 <b>Caixas e Sabores (Sob Produção):</b>`,
+          itemsLines,
+          ``,
+          ...deliveryInfoLines,
+          ...extraNotesLines,
+          params.isPickup
+            ? `📍 <b>Local:</b> <code>Retirada no Local</code>`
+            : `📍 <b>Endereço completo:</b>\n<code>${escapeHtml(params.fullAddress)}</code>`,
+          ``,
+          ...scheduledTotalsLines,
+        ]
+      : [
+          `🍫 <b>NOVO PEDIDO — LA DOLCE BRASIL</b>`,
+          `🆔 Pedido: <b>#${escapeHtml(params.shortId)}</b> | 🕒 ${escapeHtml(formatBrasiliaDateTime(params.createdAt))}`,
+          `📌 Status: <b>⏳ Aguardando pagamento Pix</b>`,
+          ``,
+          `👤 <b>Cliente:</b> ${escapeHtml(params.customerName)}`,
+          `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
+          ``,
+          `📦 <b>Caixas e Sabores:</b>`,
+          itemsLines,
+          ``,
+          ...deliveryInfoLines,
+          ...extraNotesLines,
+          params.isPickup
+            ? `📍 <b>Local:</b> <code>Retirada no Local</code>`
+            : `📍 <b>Endereço completo:</b>\n<code>${escapeHtml(params.fullAddress)}</code>`,
+          ``,
+          ...immediateTotalsLines,
+        ];
 
     const telegramEndpoint = `https://api.telegram.org/bot${telegramBotToken}/sendMessage`;
     const response = await fetch(telegramEndpoint, {
@@ -281,10 +384,88 @@ function normalizeBrazilianWhatsapp(raw: unknown): string | null {
 }
 
 /**
- * Monta o endereço em uma única linha limpa para copiar/colar no Uber Entregas.
+ * Resolve a modalidade de entrega de forma flexível:
+ * - Aceita qualquer string em `delivery_zone` (Bairro / Cidade livre), sem lista fixa.
+ * - Retirada no Local: delivery_fee = 0.
+ * - Entrega Local (Taxa padrão): delivery_fee = LOCAL_DELIVERY_FEE_CENTS.
+ * - Entrega em Outra Região / Frete a combinar (ou qualquer bairro/cidade livre sem taxa local):
+ *   delivery_fee = 0 no checkout (Pix apenas sobre produtos).
+ */
+function resolveDeliveryOption(
+  payload: Record<string, unknown>,
+  addressInput: Record<string, unknown>,
+): ResolvedDelivery | { error: string } {
+  const rawMode = sanitizeText(payload.delivery_mode, 40).toLowerCase();
+  const rawZone = sanitizeText(payload.delivery_zone, 120);
+  const rawZoneLower = rawZone.toLowerCase();
+  const rawNeighborhood = sanitizeText(addressInput?.neighborhood, 120);
+
+  const isPickupByMode = rawMode === "retirada" || rawMode === "retirada-no-local";
+  const isPickupByZone =
+    !rawMode &&
+    (rawZoneLower === "retirada" || rawZoneLower === "retirada no local");
+
+  if (isPickupByMode || isPickupByZone) {
+    return {
+      mode: "retirada",
+      deliveryZone: "Retirada no Local",
+      feeCents: 0,
+      isPickup: true,
+      isFreightToArrange: false,
+    };
+  }
+
+  const isLocalByMode = rawMode === "entrega-local" || rawMode === "local";
+  const isLocalByZone =
+    !rawMode &&
+    (rawZoneLower === "entrega-local" || rawZoneLower === "entrega local");
+
+  if (isLocalByMode || isLocalByZone) {
+    const candidateZone =
+      rawZone && rawZoneLower !== "entrega-local" && rawZoneLower !== "entrega local"
+        ? rawZone
+        : rawNeighborhood;
+
+    if (candidateZone.length < 2) {
+      return { error: "Informe o Bairro / Cidade para entrega." };
+    }
+
+    return {
+      mode: "entrega-local",
+      deliveryZone: candidateZone,
+      feeCents: LOCAL_DELIVERY_FEE_CENTS,
+      isPickup: false,
+      isFreightToArrange: false,
+    };
+  }
+
+  // Qualquer outra opção (ex: 'frete-a-combinar', 'outra-regiao' ou string livre em delivery_zone)
+  const modeSlugSet = new Set([
+    "frete-a-combinar",
+    "outra-regiao",
+    "encomenda-de-longe",
+  ]);
+  const candidateZone =
+    rawZone && !modeSlugSet.has(rawZoneLower) ? rawZone : rawNeighborhood;
+
+  if (candidateZone.length < 2) {
+    return { error: "Informe o Bairro / Cidade para entrega." };
+  }
+
+  return {
+    mode: "frete-a-combinar",
+    deliveryZone: candidateZone,
+    feeCents: 0,
+    isPickup: false,
+    isFreightToArrange: true,
+  };
+}
+
+/**
+ * Monta o endereço em uma única linha limpa para copiar/colar na rota de entrega.
  */
 function buildSingleLineAddress(
-  zone: DeliveryZone,
+  delivery: ResolvedDelivery,
   address: {
     street?: unknown;
     number?: unknown;
@@ -294,19 +475,14 @@ function buildSingleLineAddress(
   },
   rawFullAddress?: unknown,
 ): { fullAddress: string } | { error: string } {
-  const isPickup =
-    !zone.requiresAddress ||
-    zone.id === "retirada" ||
-    zone.label === "Retirada no Local";
-
-  if (isPickup) {
+  if (delivery.isPickup) {
     return { fullAddress: "Retirada no Local" };
   }
 
   const street = sanitizeText(address?.street, 120);
   const number = sanitizeText(address?.number, 20);
   const complement = sanitizeText(address?.complement, 80);
-  const neighborhood = sanitizeText(address?.neighborhood, 60);
+  const neighborhood = sanitizeText(address?.neighborhood, 120);
   const reference = sanitizeText(address?.reference, 120);
 
   // Exige obrigatoriamente rua e número válidos (ou full_address completo com >= 5 caracteres)
@@ -324,10 +500,10 @@ function buildSingleLineAddress(
     return { error: "Informe o endereço completo (rua e número) para entrega." };
   }
 
-  const bairroParte = neighborhood || zone.label;
+  const bairroCidade = neighborhood || delivery.deliveryZone;
   const parts: string[] = [`${street}, ${number}`];
   if (complement) parts.push(complement);
-  parts.push(`${bairroParte} - RJ`);
+  if (bairroCidade) parts.push(bairroCidade);
 
   let fullAddress = parts.join(" - ");
   if (reference) {
@@ -373,6 +549,64 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: "Corpo da requisição inválido (JSON)." }, 400);
     }
 
+    // --- A.0 Validação da Modalidade (Pronta Entrega vs. Encomenda Agendada) ---
+    const rawOrderType = sanitizeText(payload.order_type || "delivery_now", 30);
+    if (rawOrderType !== "delivery_now" && rawOrderType !== "scheduled") {
+      return jsonResponse({ error: "Modalidade de pedido inválida." }, 400);
+    }
+    const orderType: OrderType = rawOrderType;
+
+    let scheduledDate: string | null = null;
+    let scheduledTimeSlot: string | null = null;
+    let paymentPlan: PaymentPlan = "full";
+
+    if (orderType === "scheduled") {
+      const rawScheduledDate = sanitizeText(payload.scheduled_date, 20);
+      if (!rawScheduledDate || !isValidCalendarYMD(rawScheduledDate)) {
+        return jsonResponse(
+          { error: "Informe uma data válida para a encomenda agendada." },
+          400,
+        );
+      }
+
+      const todayBrasilia = getBrasiliaTodayYMD();
+      const minScheduledDate = addDaysToYMD(todayBrasilia, MIN_SCHEDULE_LEAD_DAYS);
+      const maxScheduledDate = addDaysToYMD(todayBrasilia, MAX_SCHEDULE_LEAD_DAYS);
+
+      if (rawScheduledDate < minScheduledDate) {
+        return jsonResponse(
+          {
+            error: `Encomendas precisam de no mínimo ${MIN_SCHEDULE_LEAD_DAYS} dias de antecedência. Escolha uma data a partir de ${formatYMDToBR(minScheduledDate)}.`,
+          },
+          400,
+        );
+      }
+
+      if (rawScheduledDate > maxScheduledDate) {
+        return jsonResponse(
+          { error: "Escolha uma data dentro dos próximos 12 meses." },
+          400,
+        );
+      }
+
+      const rawTimeSlot = sanitizeText(payload.scheduled_time_slot, 60);
+      if (rawTimeSlot.length < 2) {
+        return jsonResponse(
+          { error: "Informe o período ou horário desejado para a encomenda." },
+          400,
+        );
+      }
+
+      const rawPaymentPlan = sanitizeText(payload.payment_plan || "full", 30);
+      if (rawPaymentPlan !== "full" && rawPaymentPlan !== "deposit_50") {
+        return jsonResponse({ error: "Forma de pagamento da encomenda inválida." }, 400);
+      }
+
+      scheduledDate = rawScheduledDate;
+      scheduledTimeSlot = rawTimeSlot;
+      paymentPlan = rawPaymentPlan;
+    }
+
     // --- A. Validação dos dados do cliente ---
     const customerName = sanitizeText(payload.customer_name, 100);
     if (customerName.length < 2) {
@@ -387,13 +621,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // --- B. Validação da Zona de Entrega ---
-    const zoneKey = sanitizeText(payload.delivery_zone, 50);
-    const zone = DELIVERY_ZONES[zoneKey];
-    if (!zone) {
-      return jsonResponse({ error: "Zona de entrega inválida." }, 400);
-    }
-
+    // --- B. Validação da Modalidade de Entrega e Bairro / Cidade (livre) ---
     const addressInput =
       typeof payload.address === "object" && payload.address !== null
         ? (payload.address as Record<string, unknown>)
@@ -405,8 +633,13 @@ Deno.serve(async (req: Request) => {
             reference: payload.reference,
           };
 
+    const deliveryResult = resolveDeliveryOption(payload, addressInput);
+    if ("error" in deliveryResult) {
+      return jsonResponse({ error: deliveryResult.error }, 400);
+    }
+
     const addressResult = buildSingleLineAddress(
-      zone,
+      deliveryResult,
       addressInput,
       payload.full_address,
     );
@@ -414,10 +647,8 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: addressResult.error }, 400);
     }
 
-    const isPickup =
-      !zone.requiresAddress ||
-      zone.id === "retirada" ||
-      zone.label === "Retirada no Local";
+    const isPickup = deliveryResult.isPickup;
+    const isFreightToArrange = deliveryResult.isFreightToArrange;
     if (!isPickup && (!addressResult.fullAddress || addressResult.fullAddress.trim().length < 5)) {
       return jsonResponse(
         { error: "Informe o endereço completo (rua e número) para entrega." },
@@ -546,7 +777,7 @@ Deno.serve(async (req: Request) => {
           );
         }
 
-        if (!flavorRecord.is_available) {
+        if (orderType === "delivery_now" && !flavorRecord.is_available) {
           return jsonResponse(
             {
               error: `O sabor "${flavorRecord.name}" está temporariamente pausado. Escolha outro sabor.`,
@@ -607,25 +838,34 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Validação final de estoque (impede gerar Pix para sabor esgotado)
-    for (const [flavorId, demandedUnits] of totalDemandByFlavor.entries()) {
-      const flavorRecord = flavorMap.get(flavorId)!;
-      if (demandedUnits > flavorRecord.stock_units) {
-        const disponivelMsg =
-          flavorRecord.stock_units === 0
-            ? `O sabor "${flavorRecord.name}" esgotou agora há pouco.`
-            : `Estoque insuficiente para "${flavorRecord.name}" (disponível: ${flavorRecord.stock_units} un., solicitado: ${demandedUnits} un.).`;
-        return jsonResponse(
-          { error: `${disponivelMsg} Ajuste os sabores da sua sacola.` },
-          409,
-        );
+    // Validação final de estoque imediato (apenas para pronta entrega; encomendas com 3+ dias são sob produção)
+    if (orderType === "delivery_now") {
+      for (const [flavorId, demandedUnits] of totalDemandByFlavor.entries()) {
+        const flavorRecord = flavorMap.get(flavorId)!;
+        if (demandedUnits > flavorRecord.stock_units) {
+          const disponivelMsg =
+            flavorRecord.stock_units === 0
+              ? `O sabor "${flavorRecord.name}" esgotou agora há pouco.`
+              : `Estoque insuficiente para "${flavorRecord.name}" (disponível: ${flavorRecord.stock_units} un., solicitado: ${demandedUnits} un.).`;
+          return jsonResponse(
+            { error: `${disponivelMsg} Ajuste os sabores da sua sacola.` },
+            409,
+          );
+        }
       }
     }
 
-    const deliveryFeeCents = zone.feeCents;
+    const deliveryFeeCents = deliveryResult.feeCents;
     const totalAmountCents = itemsSubtotalCents + deliveryFeeCents;
     const totalAmount = centsToDecimal(totalAmountCents);
     const deliveryFee = centsToDecimal(deliveryFeeCents);
+
+    // Cálculo no servidor do valor pago agora no Pix vs. saldo restante na entrega/retirada
+    const amountPaidNow =
+      orderType === "scheduled" && paymentPlan === "deposit_50"
+        ? Number((totalAmount / 2).toFixed(2))
+        : totalAmount;
+    const remainingBalance = Number((totalAmount - amountPaidNow).toFixed(2));
 
     // --- E. Persiste o pedido no Supabase ANTES de chamar o Mercado Pago ---
     const orderId = crypto.randomUUID();
@@ -635,11 +875,17 @@ Deno.serve(async (req: Request) => {
       id: orderId,
       customer_name: customerName,
       customer_whatsapp: customerWhatsapp,
-      delivery_zone: zone.label,
+      delivery_zone: deliveryResult.deliveryZone,
       delivery_fee: deliveryFee,
       full_address: addressResult.fullAddress,
       items: validatedItems,
       total_amount: totalAmount,
+      order_type: orderType,
+      scheduled_date: scheduledDate,
+      scheduled_time_slot: scheduledTimeSlot,
+      payment_plan: paymentPlan,
+      amount_paid_now: amountPaidNow,
+      remaining_balance: remainingBalance,
       status: "pending",
     });
 
@@ -658,10 +904,15 @@ Deno.serve(async (req: Request) => {
     await sendNewOrderTelegramNotification({
       shortId,
       createdAt: new Date(),
+      orderType,
+      scheduledDate,
+      scheduledTimeSlot,
+      paymentPlan,
       customerName,
       customerWhatsapp,
       isPickup,
-      deliveryZoneLabel: zone.label,
+      isFreightToArrange,
+      deliveryZoneLabel: deliveryResult.deliveryZone,
       deliveryFee,
       fullAddress: addressResult.fullAddress,
       complement: sanitizeText(addressInput?.complement, 80),
@@ -669,9 +920,11 @@ Deno.serve(async (req: Request) => {
       notes: sanitizeText(payload.notes ?? payload.observations, 200),
       items: validatedItems,
       totalAmount,
+      amountPaidNow,
+      remainingBalance,
     });
 
-    // --- F. Gera pagamento Pix no Mercado Pago ---
+    // --- F. Gera pagamento Pix no Mercado Pago usando amountPaidNow ---
     const nameParts = customerName.split(" ");
     const firstName = nameParts[0];
     const lastName = nameParts.slice(1).join(" ") || "Cliente";
@@ -681,9 +934,16 @@ Deno.serve(async (req: Request) => {
       Date.now() + PIX_EXPIRATION_MINUTES * 60 * 1000,
     ).toISOString();
 
+    const mpDescription =
+      orderType === "scheduled"
+        ? paymentPlan === "deposit_50"
+          ? `La Dolce Brasil — Encomenda #${shortId} (Sinal 50%)`
+          : `La Dolce Brasil — Encomenda #${shortId}`
+        : `La Dolce Brasil — Pedido #${shortId}`;
+
     const mpBody = {
-      transaction_amount: totalAmount,
-      description: `La Dolce Brasil — Pedido #${shortId}`,
+      transaction_amount: amountPaidNow,
+      description: mpDescription,
       payment_method_id: "pix",
       external_reference: orderId,
       notification_url: notificationUrl,
@@ -696,7 +956,15 @@ Deno.serve(async (req: Request) => {
       metadata: {
         order_id: orderId,
         short_id: shortId,
-        delivery_zone: zone.id,
+        delivery_mode: deliveryResult.mode,
+        delivery_zone: deliveryResult.deliveryZone,
+        is_freight_to_arrange: isFreightToArrange,
+        order_type: orderType,
+        payment_plan: paymentPlan,
+        scheduled_date: scheduledDate,
+        scheduled_time_slot: scheduledTimeSlot,
+        amount_paid_now: amountPaidNow,
+        remaining_balance: remainingBalance,
       },
     };
 
@@ -764,6 +1032,16 @@ Deno.serve(async (req: Request) => {
         order_id: orderId,
         short_id: shortId,
         total_amount: totalAmount,
+        delivery_fee: deliveryFee,
+        delivery_zone: deliveryResult.deliveryZone,
+        delivery_mode: deliveryResult.mode,
+        is_freight_to_arrange: isFreightToArrange,
+        amount_paid_now: amountPaidNow,
+        remaining_balance: remainingBalance,
+        order_type: orderType,
+        scheduled_date: scheduledDate,
+        scheduled_time_slot: scheduledTimeSlot,
+        payment_plan: paymentPlan,
         expires_at: expiresAt,
         qr_code: qrCode,
         qr_code_base64: qrCodeBase64,

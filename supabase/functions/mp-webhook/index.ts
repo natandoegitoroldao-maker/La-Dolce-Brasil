@@ -1,13 +1,16 @@
 // ============================================================================
-// LA DOLCE BRASIL — Edge Function: mp-webhook (v2: Baixa de Estoque + Sabores)
+// LA DOLCE BRASIL — Edge Function: mp-webhook (v3: Pronta Entrega + Encomendas)
 // Responsabilidade:
 //   1. Receber notificações do Mercado Pago (Webhooks v1 ou IPN).
 //   2. Consultar diretamente GET /v1/payments/{id} usando MP_ACCESS_TOKEN
 //      para confirmar que o status real é "approved".
-//   3. Atualizar o pedido no Supabase de 'pending' -> 'paid' de forma ATÔMICA.
-//   4. Dar baixa atômica em stock_units (RPC deduct_order_stock).
-//   5. Disparar notificação HTML no Telegram com os sabores de cada caixa e
-//      o bloco <code> com o endereço em 1 linha para o Uber Entregas.
+//   3. Atualizar o pedido no Supabase de forma ATÔMICA:
+//      - 'pending' -> 'deposit_paid' quando payment_plan === 'deposit_50'
+//      - 'pending' -> 'paid' nos demais casos
+//   4. Dar baixa atômica em stock_units (RPC deduct_order_stock) apenas para
+//      pedidos de pronta-entrega (encomendas agendadas são produzidas sob demanda).
+//   5. Disparar notificação HTML no Telegram com detalhes do sinal/saldo restante,
+//      agendamento, sabores de cada caixa e bloco <code> do endereço.
 // ============================================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -36,6 +39,12 @@ interface OrderRecord {
   full_address: string;
   items: OrderItem[];
   total_amount: number;
+  order_type?: string | null;
+  scheduled_date?: string | null;
+  scheduled_time_slot?: string | null;
+  payment_plan?: string | null;
+  amount_paid_now?: number | null;
+  remaining_balance?: number | null;
   mp_payment_id: string | null;
   status: string;
 }
@@ -63,6 +72,13 @@ function formatBRL(value: number): string {
     style: "currency",
     currency: "BRL",
   });
+}
+
+function formatYMDToBR(ymd?: string | null): string {
+  if (!ymd) return "";
+  const [y, m, d] = String(ymd).slice(0, 10).split("-");
+  if (!y || !m || !d) return String(ymd);
+  return `${d}/${m}/${y}`;
 }
 
 async function extractPaymentId(req: Request): Promise<string | null> {
@@ -144,23 +160,87 @@ async function sendTelegramNotification(
   const itemsLines = formatOrderItemsForTelegram(order.items);
   const whatsappDigits = order.customer_whatsapp.replace(/\D/g, "");
   const whatsappUrl = `https://wa.me/${whatsappDigits}`;
-  const isPickup = order.full_address === "Retirada no Local";
+  const isPickup =
+    order.full_address === "Retirada no Local" ||
+    order.delivery_zone === "Retirada no Local";
+  const isFreightToArrange = !isPickup && Number(order.delivery_fee || 0) === 0;
+  const isScheduled = order.order_type === "scheduled";
+  const isDeposit50 = order.payment_plan === "deposit_50";
+  const amountPaidNow = Number(order.amount_paid_now ?? order.total_amount);
+  const remainingBalance = Number(
+    order.remaining_balance ?? Math.max(0, Number(order.total_amount) - amountPaidNow),
+  );
+  const deliveryWord = isPickup ? "retirada" : "entrega";
+  const freightSuffix = isFreightToArrange ? " + frete a combinar" : "";
 
-  const messageLines = [
-    `🍫 <b>NOVO PEDIDO PAGO — LA DOLCE</b>`,
-    `🆔 Pedido: <b>#${shortId}</b> | 💰 Total: <b>${totalFormatted}</b>`,
-    ``,
-    `📦 <b>Itens e Sabores:</b>`,
-    itemsLines,
-    ``,
-    `🚚 <b>Entrega:</b> ${escapeHtml(order.delivery_zone)} (${feeFormatted})`,
-    `👤 <b>Cliente:</b> ${escapeHtml(order.customer_name)}`,
-    `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
-    ``,
-    isPickup
-      ? `🏪 <b>Retirada:</b> <code>${escapeHtml(order.full_address)}</code>`
-      : `📍 <b>Endereço (toque para copiar p/ Uber Entregas):</b>\n<code>${escapeHtml(order.full_address)}</code>`,
-  ];
+  const deliveryLines: string[] = isPickup
+    ? [`🏪 <b>Modalidade:</b> Retirada no Local (Grátis)`]
+    : isFreightToArrange
+      ? [
+          `🚚 <b>FRETE A COMBINAR (Verificar distância/rota)</b>`,
+          `🏙️ <b>Bairro / Cidade:</b> ${escapeHtml(order.delivery_zone)}`,
+        ]
+      : [
+          `🛵 <b>Entrega via Delivery / Encomenda:</b> Taxa padrão (${feeFormatted})`,
+          `🏙️ <b>Bairro / Cidade:</b> ${escapeHtml(order.delivery_zone)}`,
+        ];
+
+  const addressLine = isPickup
+    ? `🏪 <b>Retirada:</b> <code>${escapeHtml(order.full_address)}</code>`
+    : `📍 <b>Endereço completo (toque para copiar):</b>\n<code>${escapeHtml(order.full_address)}</code>`;
+
+  let messageLines: string[];
+
+  if (isDeposit50) {
+    const scheduleLine = isScheduled
+      ? `🗓️ <b>Data e Período:</b> <b>${escapeHtml(formatYMDToBR(order.scheduled_date))}</b> — ${escapeHtml(order.scheduled_time_slot || "")}`
+      : null;
+
+    messageLines = [
+      `📅 <b>ENCOMENDA CONFIRMADA — LA DOLCE</b>`,
+      `✅ <b>Sinal de 50% (${formatBRL(amountPaidNow)}) pago! Restante a cobrar na ${deliveryWord}: ${formatBRL(remainingBalance)}${freightSuffix}</b>`,
+      `🆔 Pedido: <b>#${shortId}</b> | 💰 Total${isFreightToArrange ? " (produtos)" : ""}: <b>${totalFormatted}</b>`,
+      ...(scheduleLine ? [scheduleLine] : []),
+      ``,
+      `📦 <b>Itens e Sabores:</b>`,
+      itemsLines,
+      ``,
+      ...deliveryLines,
+      `👤 <b>Cliente:</b> ${escapeHtml(order.customer_name)}`,
+      `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
+      ``,
+      addressLine,
+    ];
+  } else if (isScheduled) {
+    messageLines = [
+      `📅 <b>ENCOMENDA PAGA (100%) — LA DOLCE</b>`,
+      `🆔 Encomenda: <b>#${shortId}</b> | 💰 Total pago${isFreightToArrange ? " (produtos)" : ""}: <b>${totalFormatted}</b>`,
+      `🗓️ <b>Data e Período:</b> <b>${escapeHtml(formatYMDToBR(order.scheduled_date))}</b> — ${escapeHtml(order.scheduled_time_slot || "")}`,
+      ``,
+      `📦 <b>Itens e Sabores (Sob Produção):</b>`,
+      itemsLines,
+      ``,
+      ...deliveryLines,
+      `👤 <b>Cliente:</b> ${escapeHtml(order.customer_name)}`,
+      `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
+      ``,
+      addressLine,
+    ];
+  } else {
+    messageLines = [
+      `🍫 <b>NOVO PEDIDO PAGO — LA DOLCE</b>`,
+      `🆔 Pedido: <b>#${shortId}</b> | 💰 Total${isFreightToArrange ? " (produtos)" : ""}: <b>${totalFormatted}</b>`,
+      ``,
+      `📦 <b>Itens e Sabores:</b>`,
+      itemsLines,
+      ``,
+      ...deliveryLines,
+      `👤 <b>Cliente:</b> ${escapeHtml(order.customer_name)}`,
+      `📱 <b>WhatsApp:</b> <a href="${whatsappUrl}">${whatsappUrl}</a>`,
+      ``,
+      addressLine,
+    ];
+  }
 
   const telegramEndpoint = `https://api.telegram.org/bot${botToken}/sendMessage`;
   const payload = {
@@ -285,25 +365,48 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ received: true, status: mpStatus }, 200);
     }
 
-    // Atualização atômica e idempotente ('pending' -> 'paid')
+    // Busca o pedido pendente para determinar o status destino ('deposit_paid' ou 'paid')
+    let lookupQuery = supabase
+      .from("orders")
+      .select("id, status, payment_plan, order_type")
+      .eq("status", "pending");
+
+    if (externalRef) {
+      lookupQuery = lookupQuery.eq("id", externalRef);
+    } else {
+      lookupQuery = lookupQuery.eq("mp_payment_id", paymentId);
+    }
+
+    const { data: pendingOrder, error: lookupError } = await lookupQuery.maybeSingle();
+
+    if (lookupError) {
+      console.error("[mp-webhook] Erro ao buscar pedido pendente:", lookupError);
+      return jsonResponse({ error: "Erro ao consultar pedido." }, 500);
+    }
+
+    if (!pendingOrder) {
+      console.log(
+        `[mp-webhook] Pagamento ${paymentId} ignorado (já processado ou não encontrado como pending).`,
+      );
+      return jsonResponse({ received: true, already_processed: true }, 200);
+    }
+
+    const nextStatus =
+      pendingOrder.payment_plan === "deposit_50" ? "deposit_paid" : "paid";
+
+    // Atualização atômica e idempotente ('pending' -> 'paid' | 'deposit_paid')
     const nowIso = new Date().toISOString();
-    let updateQuery = supabase
+    const { data: updatedRows, error: updateError } = await supabase
       .from("orders")
       .update({
-        status: "paid",
+        status: nextStatus,
         paid_at: nowIso,
         updated_at: nowIso,
         mp_payment_id: paymentId,
       })
-      .eq("status", "pending");
-
-    if (externalRef) {
-      updateQuery = updateQuery.eq("id", externalRef);
-    } else {
-      updateQuery = updateQuery.eq("mp_payment_id", paymentId);
-    }
-
-    const { data: updatedRows, error: updateError } = await updateQuery.select();
+      .eq("id", pendingOrder.id)
+      .eq("status", "pending")
+      .select();
 
     if (updateError) {
       console.error("[mp-webhook] Erro ao atualizar pedido no Supabase:", updateError);
@@ -312,36 +415,43 @@ Deno.serve(async (req: Request) => {
 
     if (!updatedRows || updatedRows.length === 0) {
       console.log(
-        `[mp-webhook] Pagamento ${paymentId} ignorado (já processado ou não encontrado como pending).`,
+        `[mp-webhook] Pagamento ${paymentId} ignorado (concorrência: já processado).`,
       );
       return jsonResponse({ received: true, already_processed: true }, 200);
     }
 
     const paidOrder = updatedRows[0] as OrderRecord;
 
-    // Baixa atômica de estoque na tabela public.flavors via RPC
-    const { data: stockResult, error: stockError } = await supabase.rpc(
-      "deduct_order_stock",
-      { p_order_id: paidOrder.id },
-    );
-
-    if (stockError) {
-      console.error(
-        `[mp-webhook] Erro ao baixar estoque do pedido ${paidOrder.id}:`,
-        stockError,
+    // Baixa atômica de estoque apenas para pedidos de pronta-entrega
+    // (encomendas agendadas são produzidas sob demanda e não consomem o estoque imediato)
+    if (paidOrder.order_type !== "scheduled") {
+      const { data: stockResult, error: stockError } = await supabase.rpc(
+        "deduct_order_stock",
+        { p_order_id: paidOrder.id },
       );
+
+      if (stockError) {
+        console.error(
+          `[mp-webhook] Erro ao baixar estoque do pedido ${paidOrder.id}:`,
+          stockError,
+        );
+      } else {
+        console.log(
+          `[mp-webhook] Estoque atualizado para pedido ${paidOrder.id}:`,
+          JSON.stringify(stockResult),
+        );
+      }
     } else {
       console.log(
-        `[mp-webhook] Estoque atualizado para pedido ${paidOrder.id}:`,
-        JSON.stringify(stockResult),
+        `[mp-webhook] Pedido agendado #${paidOrder.id.split("-")[0].toUpperCase()} — baixa de estoque imediato ignorada (produção sob encomenda).`,
       );
     }
 
-    // Dispara notificação no Telegram com sabores + bloco <code> do endereço
+    // Dispara notificação no Telegram com sabores + agendamento + sinal/restante + bloco <code>
     await sendTelegramNotification(telegramBotToken, telegramChatId, paidOrder);
 
     return jsonResponse(
-      { received: true, order_id: paidOrder.id, status: "paid" },
+      { received: true, order_id: paidOrder.id, status: nextStatus },
       200,
     );
   } catch (err) {

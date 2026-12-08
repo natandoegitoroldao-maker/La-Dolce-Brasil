@@ -61,7 +61,7 @@ CREATE POLICY "flavors_admin_write"
   WITH CHECK (auth.role() = 'authenticated');
 
 -- ============================================================================
--- 2. TABELA DE PEDIDOS (public.orders) — EVOLUÇÃO DE STATUS E ESTOQUE
+-- 2. TABELA DE PEDIDOS (public.orders) — EVOLUÇÃO DE STATUS, ESTOQUE E ENCOMENDAS
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.orders (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -75,6 +75,12 @@ CREATE TABLE IF NOT EXISTS public.orders (
   full_address TEXT NOT NULL,
   items JSONB NOT NULL,
   total_amount NUMERIC(10, 2) NOT NULL CHECK (total_amount > 0),
+  order_type TEXT NOT NULL DEFAULT 'delivery_now',
+  scheduled_date DATE,
+  scheduled_time_slot TEXT,
+  payment_plan TEXT NOT NULL DEFAULT 'full',
+  amount_paid_now NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (amount_paid_now >= 0),
+  remaining_balance NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (remaining_balance >= 0),
   mp_payment_id TEXT UNIQUE,
   stock_deducted BOOLEAN NOT NULL DEFAULT false,
   status TEXT NOT NULL DEFAULT 'pending'
@@ -87,7 +93,33 @@ ALTER TABLE public.orders
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS stock_deducted BOOLEAN NOT NULL DEFAULT false;
 
--- Atualiza a constraint CHECK da coluna status para suportar todo o fluxo operacional
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS order_type TEXT NOT NULL DEFAULT 'delivery_now';
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS scheduled_date DATE;
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS scheduled_time_slot TEXT;
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS payment_plan TEXT NOT NULL DEFAULT 'full';
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS amount_paid_now NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS remaining_balance NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+
+-- Backfill seguro para pedidos antigos criados antes da modalidade de encomenda
+UPDATE public.orders
+SET
+  amount_paid_now = total_amount,
+  remaining_balance = 0.00
+WHERE amount_paid_now = 0.00
+  AND payment_plan = 'full';
+
+-- Atualiza constraints CHECK da tabela public.orders (status, order_type, payment_plan)
 DO $$
 DECLARE
   v_constraint_name TEXT;
@@ -100,7 +132,10 @@ BEGIN
     WHERE nsp.nspname = 'public'
       AND rel.relname = 'orders'
       AND con.contype = 'c'
-      AND pg_get_constraintdef(con.oid) ILIKE '%status%'
+      AND (
+        pg_get_constraintdef(con.oid) ILIKE '%status%'
+        OR con.conname IN ('orders_order_type_check', 'orders_payment_plan_check', 'orders_amounts_check')
+      )
   LOOP
     EXECUTE format('ALTER TABLE public.orders DROP CONSTRAINT IF EXISTS %I', v_constraint_name);
   END LOOP;
@@ -108,15 +143,33 @@ END $$;
 
 ALTER TABLE public.orders
   ADD CONSTRAINT orders_status_check
-  CHECK (status IN ('pending', 'paid', 'preparing', 'out_for_delivery', 'delivered', 'cancelled', 'expired'));
+  CHECK (status IN ('pending', 'paid', 'deposit_paid', 'preparing', 'out_for_delivery', 'delivered', 'cancelled', 'expired'));
 
-COMMENT ON TABLE public.orders IS 'Pedidos da La Dolce Brasil com snapshot de sabores e controle de entrega.';
+ALTER TABLE public.orders
+  ADD CONSTRAINT orders_order_type_check
+  CHECK (order_type IN ('delivery_now', 'scheduled'));
+
+ALTER TABLE public.orders
+  ADD CONSTRAINT orders_payment_plan_check
+  CHECK (payment_plan IN ('full', 'deposit_50'));
+
+ALTER TABLE public.orders
+  ADD CONSTRAINT orders_amounts_check
+  CHECK (amount_paid_now >= 0 AND remaining_balance >= 0);
+
+COMMENT ON TABLE public.orders IS 'Pedidos (pronta entrega e encomendas agendadas) da La Dolce Brasil com snapshot de sabores e controle de entrega.';
 COMMENT ON COLUMN public.orders.items IS 'Snapshot dos itens validados: [{ id, name, quantity, units_per_item, unit_price, subtotal, flavors: [{ id, name, units }] }].';
 COMMENT ON COLUMN public.orders.stock_deducted IS 'Trava de idempotência para garantir que o estoque nunca seja baixado duas vezes no mesmo pedido.';
+COMMENT ON COLUMN public.orders.order_type IS 'Modalidade do pedido: delivery_now (pronta entrega) ou scheduled (encomenda agendada com 3+ dias).';
+COMMENT ON COLUMN public.orders.payment_plan IS 'Plano de pagamento: full (100% Pix) ou deposit_50 (50% sinal Pix + 50% entrega/retirada).';
 
 -- Índices operacionais
 CREATE INDEX IF NOT EXISTS idx_orders_status_created_at
   ON public.orders (status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_orders_scheduled_date
+  ON public.orders (order_type, scheduled_date ASC)
+  WHERE order_type = 'scheduled';
 
 CREATE INDEX IF NOT EXISTS idx_orders_mp_payment_id
   ON public.orders (mp_payment_id)
@@ -161,6 +214,12 @@ RETURNS TABLE (
   id UUID,
   status TEXT,
   total_amount NUMERIC(10, 2),
+  order_type TEXT,
+  scheduled_date DATE,
+  scheduled_time_slot TEXT,
+  payment_plan TEXT,
+  amount_paid_now NUMERIC(10, 2),
+  remaining_balance NUMERIC(10, 2),
   created_at TIMESTAMPTZ,
   paid_at TIMESTAMPTZ
 )
@@ -172,6 +231,12 @@ AS $$
     o.id,
     o.status,
     o.total_amount,
+    o.order_type,
+    o.scheduled_date,
+    o.scheduled_time_slot,
+    o.payment_plan,
+    o.amount_paid_now,
+    o.remaining_balance,
     o.created_at,
     o.paid_at
   FROM public.orders AS o
@@ -185,7 +250,7 @@ GRANT EXECUTE ON FUNCTION public.get_order_status(UUID) TO anon, authenticated;
 -- ============================================================================
 -- 5. RPC 2: "MEUS PEDIDOS" POR WHATSAPP (LGPD-SAFE — ZERO ENDEREÇO EXPOSTO)
 --    Normaliza os dígitos no servidor e retorna APENAS short_id, data, itens
---    (sabores), valor total, status e nome do bairro/zona.
+--    (sabores), valor total, agendamento, plano de pagamento, status e zona.
 -- ============================================================================
 DROP FUNCTION IF EXISTS public.get_customer_orders(TEXT);
 CREATE OR REPLACE FUNCTION public.get_customer_orders(p_whatsapp TEXT)
@@ -196,7 +261,13 @@ RETURNS TABLE (
   items JSONB,
   total_amount NUMERIC(10, 2),
   delivery_zone TEXT,
-  status TEXT
+  status TEXT,
+  order_type TEXT,
+  scheduled_date DATE,
+  scheduled_time_slot TEXT,
+  payment_plan TEXT,
+  amount_paid_now NUMERIC(10, 2),
+  remaining_balance NUMERIC(10, 2)
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -226,10 +297,16 @@ BEGIN
     o.items,
     o.total_amount,
     o.delivery_zone,
-    o.status
+    o.status,
+    o.order_type,
+    o.scheduled_date,
+    o.scheduled_time_slot,
+    o.payment_plan,
+    o.amount_paid_now,
+    o.remaining_balance
   FROM public.orders AS o
   WHERE o.customer_whatsapp = v_digits
-    AND o.status IN ('pending', 'paid', 'preparing', 'out_for_delivery', 'delivered')
+    AND o.status IN ('pending', 'paid', 'deposit_paid', 'preparing', 'out_for_delivery', 'delivered')
   ORDER BY o.created_at DESC
   LIMIT 20;
 END;
@@ -254,19 +331,25 @@ AS $$
 DECLARE
   v_items JSONB;
   v_already_deducted BOOLEAN;
+  v_order_type TEXT;
   v_flavor_row RECORD;
   v_summary JSONB := '[]'::jsonb;
   v_new_stock INTEGER;
 BEGIN
   -- Lock de linha no pedido para evitar baixa dupla em concorrência
-  SELECT o.items, o.stock_deducted
-    INTO v_items, v_already_deducted
+  SELECT o.items, o.stock_deducted, o.order_type
+    INTO v_items, v_already_deducted, v_order_type
   FROM public.orders AS o
   WHERE o.id = p_order_id
   FOR UPDATE;
 
   IF NOT FOUND THEN
     RETURN jsonb_build_object('deducted', false, 'reason', 'order_not_found');
+  END IF;
+
+  -- Encomendas agendadas são produzidas sob demanda e não abatem o estoque imediato de pronta entrega
+  IF v_order_type = 'scheduled' THEN
+    RETURN jsonb_build_object('deducted', false, 'reason', 'scheduled_production');
   END IF;
 
   IF v_already_deducted THEN

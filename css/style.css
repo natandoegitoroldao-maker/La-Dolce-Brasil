@@ -1,150 +1,250 @@
 /* ============================================================================
-   LA DOLCE BRASIL — Estilos Personalizados & Identidade Visual
+   LA DOLCE BRASIL — Design System iFood-Style (Mobile-First)
+   Tipografia: Plus Jakarta Sans (400, 500, 600, 700)
    Paleta:
-     Fundo: #FFFFFF | Card: #FAF8F6 | Borda: #EFEAE4
-     Calda: #4A1C11 (hover #632617) | Brilho: #6B2D1E | Granulado: #8C4A32
-     Texto: #1F1411 | Secundário: #6E5D58
+     Fundo Geral: #FFFFFF | Cartões: #F7F7F7 | Divisórias: #EBEBEB
+     Marca (Chocolate): #4D1E11 | Ação (Terracota): #8B261D
+     Concluído / Grátis: #00A268 | Obrigatório: #1A1A1A
    ============================================================================ */
 
 :root {
-  --bg-pure: #ffffff;
-  --bg-card: #faf8f6;
-  --border-soft: #efeae4;
-  --chocolate: #4a1c11;
-  --chocolate-hover: #632617;
-  --chocolate-gloss: #6b2d1e;
-  --chocolate-sprinkle: #8c4a32;
-  --text-main: #1f1411;
-  --text-muted: #6e5d58;
+  --bg-page: #ffffff;
+  --bg-surface: #f7f7f7;
+  --border-subtle: #ebebeb;
+  --brand-chocolate: #4d1e11;
+  --brand-chocolate-dark: #3a150b;
+  --accent-action: #8b261d;
+  --accent-action-hover: #731e16;
+  --status-success: #00a268;
+  --status-required: #1a1a1a;
+  --text-primary: #1a1a1a;
+  --text-secondary: #717171;
 }
 
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 body {
-  background-color: var(--bg-pure);
-  color: var(--text-main);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   min-height: 100dvh;
 }
 
-/* ----------------------------------------------------------------------------
-   HERO HEADER — Onda de calda + Logotipo serifado com ponto central no "O"
-   ---------------------------------------------------------------------------- */
-.hero-header {
-  min-height: 184px;
+/* Utilitário para esconder barras de rolagem em carrosséis e abas horizontais */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
-
-.hero-wave-svg {
-  height: 192px;
-}
-
-@media (min-width: 640px) {
-  .hero-header {
-    min-height: 214px;
-  }
-  .hero-wave-svg {
-    height: 224px;
-  }
-}
-
-.brand-wordmark {
-  font-size: clamp(2.1rem, 8.5vw, 3.15rem);
-  font-weight: 300;
-  text-shadow: 0 2px 14px rgba(31, 20, 17, 0.25);
-}
-
-/* Assinatura visual da marca: ponto fino branco centralizado dentro da letra O */
-.brand-o {
-  position: relative;
-  display: inline-block;
-  letter-spacing: 0;
-  margin-right: 0.14em;
-}
-
-.brand-o::after {
-  content: "";
-  position: absolute;
-  top: 52%;
-  left: 50%;
-  width: 0.085em;
-  height: 0.085em;
-  border-radius: 9999px;
-  background-color: #ffffff;
-  transform: translate(-50%, -50%);
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* ----------------------------------------------------------------------------
-   ABAS SUPERIORES (Cardápio / Meus Pedidos)
+   HERO BANNER DA LOJA (Estilo Capa iFood)
    ---------------------------------------------------------------------------- */
-.nav-tab-btn {
-  color: var(--text-muted);
-}
-
-.nav-tab-btn.is-active {
-  background-color: var(--chocolate);
-  color: #ffffff;
-  box-shadow: 0 4px 12px -4px rgba(74, 28, 17, 0.35);
-}
-
-/* ----------------------------------------------------------------------------
-   CARDS DE PRODUTO, SABORES & MICRO-INTERAÇÕES
-   ---------------------------------------------------------------------------- */
-.product-card {
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-soft);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.product-card.has-items {
-  border-color: rgba(140, 74, 50, 0.45);
-  box-shadow: 0 8px 24px -16px rgba(74, 28, 17, 0.28);
-}
-
-.product-art-thumb {
-  background: linear-gradient(145deg, #542114 0%, #3d150c 100%);
+.store-hero-banner {
+  height: 148px;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(139, 38, 29, 0.35), transparent 55%),
+    radial-gradient(circle at 82% 20%, rgba(140, 74, 50, 0.4), transparent 50%),
+    linear-gradient(135deg, #3a150b 0%, #4d1e11 52%, #632818 100%);
   position: relative;
   overflow: hidden;
 }
 
-.product-art-thumb::before {
+@media (min-width: 640px) {
+  .store-hero-banner {
+    height: 172px;
+  }
+}
+
+.store-logo-ring {
+  width: 78px;
+  height: 78px;
+  border-radius: 9999px;
+  border: 3px solid #ffffff;
+  background-color: var(--brand-chocolate);
+  box-shadow: 0 8px 22px -6px rgba(26, 26, 26, 0.24);
+  overflow: hidden;
+}
+
+/* ----------------------------------------------------------------------------
+   SELETOR SEGMENTADO (Pronta Entrega vs. Encomenda Agendada)
+   ---------------------------------------------------------------------------- */
+.segmented-track {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.mode-option-btn {
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background-color: transparent;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mode-option-btn.is-active {
+  background-color: #ffffff;
+  color: var(--brand-chocolate);
+  box-shadow: 0 2px 10px -3px rgba(26, 26, 26, 0.14), 0 0 0 1px rgba(77, 30, 17, 0.08);
+}
+
+.mode-option-btn.is-active .mode-sub {
+  color: var(--accent-action);
+}
+
+/* ----------------------------------------------------------------------------
+   BARRA FIXA DE BUSCA E ABAS HORIZONTAIS (Sticky iFood Bar)
+   ---------------------------------------------------------------------------- */
+.sticky-nav-shell {
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.section-tab-btn {
+  position: relative;
+  color: var(--text-secondary);
+  transition: color 0.16s ease;
+}
+
+.section-tab-btn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 9999px 9999px 0 0;
+  background-color: transparent;
+  transition: background-color 0.16s ease;
+}
+
+.section-tab-btn.is-active {
+  color: var(--accent-action);
+  font-weight: 700;
+}
+
+.section-tab-btn.is-active::after {
+  background-color: var(--accent-action);
+}
+
+/* ----------------------------------------------------------------------------
+   CARDS DE DESTAQUES (CARROSSEL) E LISTA DE PRODUTOS (ESTILO IFOOD)
+   ---------------------------------------------------------------------------- */
+.highlight-card {
+  width: 152px;
+  flex: 0 0 152px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background-color: #ffffff;
+  transition: border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.highlight-card:hover {
+  border-color: #dcdcdc;
+  box-shadow: 0 6px 18px -10px rgba(26, 26, 26, 0.16);
+}
+
+.highlight-card:active {
+  transform: scale(0.985);
+}
+
+.menu-list-item {
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color 0.14s ease;
+}
+
+.menu-list-item:last-child {
+  border-bottom: none;
+}
+
+.menu-list-item:hover {
+  background-color: #fafafa;
+}
+
+.menu-thumb-88 {
+  width: 88px;
+  height: 88px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.product-art-bg {
+  background: linear-gradient(145deg, #562315 0%, #3d150c 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.product-art-bg::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.16), transparent 60%);
+  background: radial-gradient(circle at 26% 20%, rgba(255, 255, 255, 0.18), transparent 60%);
 }
 
-.flavor-row {
-  background-color: var(--bg-card);
-  border: 1.5px solid var(--border-soft);
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+/* ----------------------------------------------------------------------------
+   MODAL DE SABORES (MONTAGEM DE ITEM) & OPÇÕES DE CHECKOUT
+   ---------------------------------------------------------------------------- */
+.flavor-item-row {
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color 0.15s ease;
 }
 
-.flavor-row.is-picked {
-  border-color: rgba(74, 28, 17, 0.45);
-  background-color: #fdfbfa;
+.flavor-item-row:last-child {
+  border-bottom: none;
 }
 
-.qty-btn {
-  min-width: 40px;
-  min-height: 40px;
-  transition: background-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+.flavor-item-row.is-picked {
+  background-color: #fdf9f8;
 }
 
-.qty-btn:active:not(:disabled) {
-  transform: scale(0.92);
+.stepper-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.14s ease, transform 0.1s ease, opacity 0.14s ease;
+}
+
+.stepper-btn:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 .zone-option {
-  border: 1.5px solid var(--border-soft);
-  background-color: var(--bg-card);
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  border: 1.5px solid var(--border-subtle);
+  background-color: #ffffff;
+  border-radius: 14px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .zone-option.is-selected {
-  border-color: var(--chocolate);
-  background-color: #fdfbfa;
+  border-color: var(--brand-chocolate);
+  background-color: #fcf9f7;
+}
+
+.field-input {
+  border-radius: 12px;
+  border: 1px solid #dedede;
+  background-color: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.field-input:focus {
+  border-color: var(--brand-chocolate);
+  box-shadow: 0 0 0 3px rgba(77, 30, 17, 0.08);
+  outline: none;
 }
 
 /* ----------------------------------------------------------------------------
@@ -159,26 +259,26 @@ body {
   justify-content: center;
   font-size: 11px;
   font-weight: 700;
-  border: 1.5px solid var(--border-soft);
+  border: 1.5px solid var(--border-subtle);
   background-color: #ffffff;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .step-dot.is-done {
-  background-color: var(--chocolate);
-  border-color: var(--chocolate);
+  background-color: var(--brand-chocolate);
+  border-color: var(--brand-chocolate);
   color: #ffffff;
 }
 
 .step-dot.is-current {
-  background-color: #059669;
-  border-color: #059669;
+  background-color: var(--status-success);
+  border-color: var(--status-success);
   color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.18);
+  box-shadow: 0 0 0 4px rgba(0, 162, 104, 0.16);
 }
 
 /* ----------------------------------------------------------------------------
-   ANIMAÇÕES SUAVES
+   ANIMAÇÕES & ESTADOS DE MODAL
    ---------------------------------------------------------------------------- */
 @keyframes popIn {
   0% { transform: scale(0.75); opacity: 0; }

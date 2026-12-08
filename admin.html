@@ -71,9 +71,13 @@
       box-shadow: 0 4px 12px -4px rgba(74, 28, 17, 0.35);
     }
     .filter-pill.is-active {
-      background-color: #4a1c11;
+      background-color: #4a1c11 !important;
+      color: #ffffff !important;
+      border-color: #4a1c11 !important;
+    }
+    .filter-pill.is-active #filter-scheduled-count {
+      background-color: rgba(255, 255, 255, 0.22);
       color: #ffffff;
-      border-color: #4a1c11;
     }
     /* Toggle switch moderno mobile-first */
     .switch-track {
@@ -232,35 +236,47 @@
       <!-- ABA 1: PEDIDOS DO DIA                                             -->
       <!-- ================================================================= -->
       <section id="panel-orders" class="space-y-4">
-        <!-- Resumo financeiro rápido de hoje -->
-        <div class="grid grid-cols-3 gap-2.5">
+        <!-- Resumo operacional rápido -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-3 text-center">
-            <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Na fila</span>
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Fila de hoje</span>
             <span id="kpi-queue" class="block text-xl font-bold text-chocolate mt-0.5 tabular-nums">0</span>
           </div>
+          <button
+            type="button"
+            id="kpi-scheduled-card"
+            class="rounded-2xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200 p-3 text-center transition-colors cursor-pointer"
+          >
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-amber-900">📅 Encomendas</span>
+            <span id="kpi-scheduled" class="block text-xl font-bold text-amber-900 mt-0.5 tabular-nums">0</span>
+          </button>
           <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-3 text-center">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Pagos hoje</span>
             <span id="kpi-paid-today" class="block text-xl font-bold text-emerald-700 mt-0.5 tabular-nums">0</span>
           </div>
           <div class="rounded-2xl bg-chocolate-card border border-chocolate-border p-3 text-center">
-            <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Faturado hoje</span>
+            <span class="block text-[10px] font-semibold uppercase tracking-wider text-chocolate-muted">Recebido hoje</span>
             <span id="kpi-revenue-today" class="block text-base sm:text-lg font-bold text-chocolate mt-1 tabular-nums">R$ 0</span>
           </div>
         </div>
 
-        <!-- Filtros de pedidos -->
+        <!-- Filtros de pedidos (Pedidos do Dia separados das Encomendas Futuras) -->
         <div class="flex items-center gap-2 overflow-x-auto pb-1">
           <button type="button" data-filter="active" class="filter-pill is-active shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold cursor-pointer">
-            Ativos
+            Pedidos do Dia
           </button>
-          <button type="button" data-filter="delivered" class="filter-pill shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold text-chocolate-muted cursor-pointer">
-            Entregues
+          <button type="button" data-filter="scheduled" class="filter-pill shrink-0 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-950 cursor-pointer inline-flex items-center gap-1.5">
+            <span>📅 Encomendas Futuras</span>
+            <span id="filter-scheduled-count" class="rounded-full bg-amber-200/80 text-amber-950 px-1.5 py-0.2 text-[10px] font-bold tabular-nums">0</span>
           </button>
           <button type="button" data-filter="pending" class="filter-pill shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold text-chocolate-muted cursor-pointer">
             Aguardando Pix
           </button>
+          <button type="button" data-filter="delivered" class="filter-pill shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold text-chocolate-muted cursor-pointer">
+            Entregues
+          </button>
           <button type="button" data-filter="all" class="filter-pill shrink-0 rounded-full border border-chocolate-border bg-chocolate-card px-3.5 py-1.5 text-xs font-semibold text-chocolate-muted cursor-pointer">
-            Todos (últimos 50)
+            Todos (últimos 100)
           </button>
         </div>
 
@@ -369,6 +385,13 @@
         nextLabel: "Iniciar Preparo",
         nextBtnClass: "bg-orange-600 hover:bg-orange-700 text-white",
       },
+      deposit_paid: {
+        label: "Sinal 50% Pago",
+        badgeClass: "bg-indigo-100 text-indigo-900 border-indigo-200",
+        nextStatus: "preparing",
+        nextLabel: "Iniciar Preparo",
+        nextBtnClass: "bg-orange-600 hover:bg-orange-700 text-white",
+      },
       preparing: {
         label: "Em Preparo",
         badgeClass: "bg-orange-100 text-orange-900 border-orange-200",
@@ -441,6 +464,32 @@
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "")
         .slice(0, 40);
+    }
+
+    function getBrasiliaTodayYMD(now = new Date()) {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Sao_Paulo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(now);
+      const year = parts.find((p) => p.type === "year").value;
+      const month = parts.find((p) => p.type === "month").value;
+      const day = parts.find((p) => p.type === "day").value;
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatYMDToDayMonth(ymd) {
+      if (!ymd) return "--/--";
+      const [, m, d] = String(ymd).slice(0, 10).split("-");
+      if (!m || !d) return String(ymd);
+      return `${d}/${m}`;
+    }
+
+    function isFutureScheduledOrder(order) {
+      if (order.order_type !== "scheduled" || !order.scheduled_date) return false;
+      const schedYMD = String(order.scheduled_date).slice(0, 10);
+      return schedYMD > getBrasiliaTodayYMD();
     }
 
     function isToday(iso) {
@@ -532,7 +581,7 @@
         .from("orders")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(50);
+        .limit(100);
 
       if (error) {
         console.error("[Admin] Erro ao carregar pedidos:", error);
@@ -545,28 +594,52 @@
       renderOrders();
     }
 
+    const ACTIVE_STATUSES = ["paid", "deposit_paid", "preparing", "out_for_delivery"];
+
     function updateKPIs() {
-      const activeOrders = adminState.orders.filter((o) =>
-        ["paid", "preparing", "out_for_delivery"].includes(o.status),
+      const allActiveOrders = adminState.orders.filter((o) =>
+        ACTIVE_STATUSES.includes(o.status),
       );
+      const activeTodayOrders = allActiveOrders.filter((o) => !isFutureScheduledOrder(o));
+      const futureScheduledOrders = allActiveOrders.filter((o) => isFutureScheduledOrder(o));
+
       const paidToday = adminState.orders.filter(
         (o) =>
-          ["paid", "preparing", "out_for_delivery", "delivered"].includes(o.status) &&
+          [...ACTIVE_STATUSES, "delivered"].includes(o.status) &&
           isToday(o.paid_at || o.created_at),
       );
-      const revenueToday = paidToday.reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+      const revenueToday = paidToday.reduce((sum, o) => {
+        const isDepositPendingBalance =
+          o.payment_plan === "deposit_50" && o.status !== "delivered";
+        const received = isDepositPendingBalance
+          ? Number(o.amount_paid_now ?? Number(o.total_amount || 0) / 2)
+          : Number(o.total_amount || 0);
+        return sum + received;
+      }, 0);
 
-      document.getElementById("badge-active-count").textContent = String(activeOrders.length);
-      document.getElementById("kpi-queue").textContent = String(activeOrders.length);
+      document.getElementById("badge-active-count").textContent = String(allActiveOrders.length);
+      document.getElementById("kpi-queue").textContent = String(activeTodayOrders.length);
+      document.getElementById("kpi-scheduled").textContent = String(futureScheduledOrders.length);
+      document.getElementById("filter-scheduled-count").textContent = String(futureScheduledOrders.length);
       document.getElementById("kpi-paid-today").textContent = String(paidToday.length);
       document.getElementById("kpi-revenue-today").textContent = formatBRL(revenueToday);
     }
 
     function getFilteredOrders() {
       if (adminState.orderFilter === "active") {
-        return adminState.orders.filter((o) =>
-          ["paid", "preparing", "out_for_delivery"].includes(o.status),
+        // Pedidos do dia: pronta-entrega ativos + encomendas agendadas para hoje (ou atrasadas)
+        return adminState.orders.filter(
+          (o) => ACTIVE_STATUSES.includes(o.status) && !isFutureScheduledOrder(o),
         );
+      }
+      if (adminState.orderFilter === "scheduled") {
+        // Encomendas futuras ativas, ordenadas da data mais próxima para a mais distante
+        return adminState.orders
+          .filter((o) => ACTIVE_STATUSES.includes(o.status) && isFutureScheduledOrder(o))
+          .slice()
+          .sort((a, b) =>
+            String(a.scheduled_date || "").localeCompare(String(b.scheduled_date || "")),
+          );
       }
       if (adminState.orderFilter === "delivered") {
         return adminState.orders.filter((o) => o.status === "delivered");
@@ -583,7 +656,8 @@
 
       if (list.length === 0) {
         const emptyMessages = {
-          active: "Nenhum pedido ativo na fila agora. Novos pedidos pagos aparecerão aqui automaticamente.",
+          active: "Nenhum pedido ativo para hoje. Encomendas futuras aparecem na aba '📅 Encomendas Futuras'.",
+          scheduled: "Nenhuma encomenda futura confirmada no momento.",
           delivered: "Nenhum pedido entregue ainda.",
           pending: "Nenhum pedido aguardando pagamento Pix.",
           all: "Nenhum pedido encontrado.",
@@ -596,12 +670,65 @@
         return;
       }
 
+      const todayYMD = getBrasiliaTodayYMD();
+
       container.innerHTML = list
         .map((order) => {
           const shortId = order.id.split("-")[0].toUpperCase();
           const meta = STATUS_FLOW[order.status] || STATUS_FLOW.pending;
           const waDigits = String(order.customer_whatsapp || "").replace(/\D/g, "");
-          const isPickup = order.full_address === "Retirada no Local";
+          const isPickup =
+            order.full_address === "Retirada no Local" ||
+            order.delivery_zone === "Retirada no Local";
+          const isFreightToArrange = !isPickup && Number(order.delivery_fee || 0) === 0;
+          const deliveryWord = isPickup ? "retirada" : "entrega";
+
+          const isScheduled = order.order_type === "scheduled";
+          const isDeposit50 = order.payment_plan === "deposit_50";
+          const schedYMD = order.scheduled_date ? String(order.scheduled_date).slice(0, 10) : "";
+          const isDueToday = isScheduled && schedYMD === todayYMD;
+          const amountPaidNow = Number(order.amount_paid_now ?? order.total_amount);
+          const remainingBalance = Number(
+            order.remaining_balance ?? Math.max(0, Number(order.total_amount || 0) - amountPaidNow),
+          );
+
+          let paymentPlanBadgeHtml = "";
+          if (isScheduled) {
+            if (isDeposit50) {
+              if (order.status === "pending") {
+                paymentPlanBadgeHtml = `
+                  <span class="inline-flex items-center rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                    Sinal 50% (${formatBRL(amountPaidNow)}) aguardando Pix • Restante ${formatBRL(remainingBalance)} na ${deliveryWord}
+                  </span>
+                `;
+              } else if (order.status === "delivered") {
+                paymentPlanBadgeHtml = `
+                  <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                    100% Quitado (Sinal 50% + ${formatBRL(remainingBalance)} na ${deliveryWord})
+                  </span>
+                `;
+              } else {
+                paymentPlanBadgeHtml = `
+                  <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-900">
+                    Sinal 50% Pago • Cobrar ${formatBRL(remainingBalance)} na ${deliveryWord}
+                  </span>
+                `;
+              }
+            } else {
+              paymentPlanBadgeHtml =
+                order.status === "pending"
+                  ? `
+                    <span class="inline-flex items-center rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                      100% no Pix (Aguardando)
+                    </span>
+                  `
+                  : `
+                    <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      100% Pago
+                    </span>
+                  `;
+            }
+          }
 
           const itemsHtml = (order.items || [])
             .map((item) => {
@@ -626,7 +753,28 @@
             .join("");
 
           return `
-            <article class="rounded-3xl bg-chocolate-card border border-chocolate-border p-4 space-y-3.5">
+            <article class="rounded-3xl bg-chocolate-card border ${isScheduled ? "border-amber-300 shadow-sm" : "border-chocolate-border"} p-4 space-y-3.5">
+              ${
+                isScheduled
+                  ? `
+                    <!-- Selo visual de Encomenda Agendada + Plano de Pagamento -->
+                    <div class="rounded-2xl bg-amber-50 border border-amber-200/90 px-3 py-2.5 space-y-1.5">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-chocolate text-white px-2.5 py-0.5 text-[11px] font-bold tracking-wide">
+                          📅 ENCOMENDA: ${escapeHTML(formatYMDToDayMonth(order.scheduled_date))}${isDueToday ? " · HOJE" : ""}
+                        </span>
+                        <span class="text-xs font-bold text-amber-950">
+                          🕒 ${escapeHTML(order.scheduled_time_slot || "Horário a combinar")}
+                        </span>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        ${paymentPlanBadgeHtml}
+                      </div>
+                    </div>
+                  `
+                  : ""
+              }
+
               <!-- Topo do card -->
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -641,6 +789,11 @@
                     ${escapeHTML(meta.label)}
                   </span>
                   <p class="text-sm font-bold text-chocolate mt-1 tabular-nums">${formatBRL(order.total_amount)}</p>
+                  ${
+                    isDeposit50
+                      ? `<p class="text-[10px] font-semibold text-indigo-800 tabular-nums">Pix: ${formatBRL(amountPaidNow)} · Rest.: ${formatBRL(remainingBalance)}</p>`
+                      : ""
+                  }
                 </div>
               </div>
 
@@ -649,11 +802,26 @@
                 ${itemsHtml}
               </ul>
 
-              <!-- Endereço + Ações rápidas (Copiar Uber + WhatsApp) -->
-              <div class="rounded-2xl bg-white border border-chocolate-border/80 p-3 space-y-2">
-                <div class="flex items-center justify-between text-[11px] text-chocolate-muted">
+              <!-- Endereço + Ações rápidas (Copiar Endereço + WhatsApp) -->
+              <div class="rounded-2xl bg-white border ${isFreightToArrange ? "border-amber-300" : "border-chocolate-border/80"} p-3 space-y-2">
+                ${
+                  isFreightToArrange
+                    ? `
+                      <div class="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] font-bold text-amber-950">
+                        🚚 FRETE A COMBINAR (Verificar distância/rota)
+                      </div>
+                    `
+                    : ""
+                }
+                <div class="flex items-center justify-between gap-2 text-[11px] text-chocolate-muted">
                   <span class="font-semibold text-chocolate-ink">${escapeHTML(order.delivery_zone)}</span>
-                  <span>Frete: ${Number(order.delivery_fee) > 0 ? formatBRL(order.delivery_fee) : "Grátis"}</span>
+                  <span class="${isFreightToArrange ? "font-bold text-amber-800" : ""}">Frete: ${
+                    isFreightToArrange
+                      ? "A combinar"
+                      : Number(order.delivery_fee) > 0
+                        ? formatBRL(order.delivery_fee)
+                        : "Grátis"
+                  }</span>
                 </div>
                 <p class="text-xs text-chocolate-ink break-words leading-snug">
                   ${escapeHTML(order.full_address)}
@@ -667,7 +835,7 @@
                           data-copy-address="${escapeHTML(order.full_address)}"
                           class="flex-1 rounded-xl bg-chocolate-card hover:bg-chocolate-border/70 border border-chocolate-border text-chocolate-ink text-xs font-semibold py-2 px-3 cursor-pointer"
                         >
-                          Copiar p/ Uber
+                          Copiar Endereço
                         </button>
                       `
                       : ""
@@ -703,7 +871,7 @@
 
               <!-- Seletor manual discreto para corrigir status se necessário -->
               ${
-                ["paid", "preparing", "out_for_delivery", "delivered"].includes(order.status)
+                ["paid", "deposit_paid", "preparing", "out_for_delivery", "delivered"].includes(order.status)
                   ? `
                     <div class="flex items-center justify-end gap-2 text-[11px] text-chocolate-muted pt-0.5">
                       <label>Alterar status:</label>
@@ -712,6 +880,7 @@
                         class="rounded-lg border border-chocolate-border bg-white px-2 py-1 text-[11px] font-medium text-chocolate-ink"
                       >
                         <option value="paid" ${order.status === "paid" ? "selected" : ""}>Pago / Recebido</option>
+                        <option value="deposit_paid" ${order.status === "deposit_paid" ? "selected" : ""}>Sinal 50% Pago</option>
                         <option value="preparing" ${order.status === "preparing" ? "selected" : ""}>Em Preparo</option>
                         <option value="out_for_delivery" ${order.status === "out_for_delivery" ? "selected" : ""}>Saiu para Entrega</option>
                         <option value="delivered" ${order.status === "delivered" ? "selected" : ""}>Entregue</option>
@@ -1047,16 +1216,24 @@
       document.getElementById("admin-tab-flavors").addEventListener("click", () => switchAdminTab("flavors"));
 
       // Filtros de pedidos
-      document.querySelectorAll("button[data-filter]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          adminState.orderFilter = btn.dataset.filter;
-          document.querySelectorAll("button[data-filter]").forEach((b) => {
-            const active = b.dataset.filter === adminState.orderFilter;
-            b.classList.toggle("is-active", active);
+      function applyOrderFilter(filterKey) {
+        adminState.orderFilter = filterKey;
+        document.querySelectorAll("button[data-filter]").forEach((b) => {
+          const active = b.dataset.filter === adminState.orderFilter;
+          b.classList.toggle("is-active", active);
+          if (b.dataset.filter !== "scheduled") {
             b.classList.toggle("text-chocolate-muted", !active);
-          });
-          renderOrders();
+          }
         });
+        renderOrders();
+      }
+
+      document.querySelectorAll("button[data-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => applyOrderFilter(btn.dataset.filter));
+      });
+
+      document.getElementById("kpi-scheduled-card")?.addEventListener("click", () => {
+        applyOrderFilter("scheduled");
       });
 
       // Novo sabor
@@ -1072,7 +1249,7 @@
       document.addEventListener("click", (event) => {
         const copyBtn = event.target.closest("button[data-copy-address]");
         if (copyBtn) {
-          copyText(copyBtn.dataset.copyAddress, "Endereço copiado para o Uber Entregas!");
+          copyText(copyBtn.dataset.copyAddress, "Endereço copiado!");
           return;
         }
 
