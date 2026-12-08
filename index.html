@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,13 +8,15 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <meta name="theme-color" content="#4D1E11">
-  <meta name="description" content="La Dolce Brasil — Palha Italiana Artesanal. Monte sua caixa escolhendo seus sabores favoritos, pague via Pix e acompanhe seu pedido." />
+  <meta name="description"
+    content="La Dolce Brasil — Palha Italiana Artesanal. Monte sua caixa escolhendo seus sabores favoritos, pague via Pix e acompanhe seu pedido." />
   <title>La Dolce Brasil — Palha Italiana Artesanal</title>
 
   <!-- Google Fonts: Plus Jakarta Sans (400, 500, 600, 700) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
 
   <!-- Tailwind CSS via CDN (Zero build steps para GitHub Pages) -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -49,6 +52,7 @@
 
   <link rel="stylesheet" href="./css/style.css" />
 </head>
+
 <body class="bg-white text-ink font-sans antialiased selection:bg-brand/15 selection:text-brand">
 
   <!-- ===================================================================== -->
@@ -57,17 +61,26 @@
   <header class="relative w-full bg-white">
     <!-- Hero Cover Banner -->
     <div class="store-hero-banner w-full select-none">
-      <svg class="absolute inset-0 w-full h-full opacity-35" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <svg class="absolute inset-0 w-full h-full opacity-35" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true">
         <defs>
           <pattern id="heroSprinkles" width="160" height="120" patternUnits="userSpaceOnUse">
-            <rect x="14" y="20" width="13" height="2.6" rx="1.3" fill="#8C4A32" opacity="0.7" transform="rotate(26 14 20)" />
-            <rect x="58" y="14" width="11" height="2.4" rx="1.2" fill="#A66246" opacity="0.55" transform="rotate(-38 58 14)" />
-            <rect x="112" y="28" width="14" height="2.6" rx="1.3" fill="#2A0E07" opacity="0.65" transform="rotate(58 112 28)" />
-            <rect x="34" y="64" width="12" height="2.4" rx="1.2" fill="#A66246" opacity="0.5" transform="rotate(-48 34 64)" />
-            <rect x="86" y="54" width="13" height="2.5" rx="1.25" fill="#8C4A32" opacity="0.6" transform="rotate(14 86 54)" />
-            <rect x="136" y="76" width="11" height="2.4" rx="1.2" fill="#2A0E07" opacity="0.6" transform="rotate(-70 136 76)" />
-            <rect x="20" y="98" width="13" height="2.5" rx="1.25" fill="#2A0E07" opacity="0.55" transform="rotate(40 20 98)" />
-            <rect x="76" y="102" width="12" height="2.4" rx="1.2" fill="#A66246" opacity="0.45" transform="rotate(-20 76 102)" />
+            <rect x="14" y="20" width="13" height="2.6" rx="1.3" fill="#8C4A32" opacity="0.7"
+              transform="rotate(26 14 20)" />
+            <rect x="58" y="14" width="11" height="2.4" rx="1.2" fill="#A66246" opacity="0.55"
+              transform="rotate(-38 58 14)" />
+            <rect x="112" y="28" width="14" height="2.6" rx="1.3" fill="#2A0E07" opacity="0.65"
+              transform="rotate(58 112 28)" />
+            <rect x="34" y="64" width="12" height="2.4" rx="1.2" fill="#A66246" opacity="0.5"
+              transform="rotate(-48 34 64)" />
+            <rect x="86" y="54" width="13" height="2.5" rx="1.25" fill="#8C4A32" opacity="0.6"
+              transform="rotate(14 86 54)" />
+            <rect x="136" y="76" width="11" height="2.4" rx="1.2" fill="#2A0E07" opacity="0.6"
+              transform="rotate(-70 136 76)" />
+            <rect x="20" y="98" width="13" height="2.5" rx="1.25" fill="#2A0E07" opacity="0.55"
+              transform="rotate(40 20 98)" />
+            <rect x="76" y="102" width="12" height="2.4" rx="1.2" fill="#A66246" opacity="0.45"
+              transform="rotate(-20 76 102)" />
           </pattern>
         </defs>
         <rect width="1200" height="240" fill="url(#heroSprinkles)" />
@@ -75,18 +88,18 @@
 
       <!-- Barra de ações rápidas sobre o banner -->
       <div class="relative z-10 max-w-2xl mx-auto px-4 pt-3.5 flex items-center justify-between">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-sm text-white/95 text-[11px] font-semibold px-3 py-1.5">
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-sm text-white/95 text-[11px] font-semibold px-3 py-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
           Loja aberta
         </span>
 
-        <button
-          id="tab-orders-btn"
-          type="button"
-          class="relative inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-ink text-xs font-semibold px-3.5 py-1.5 shadow-sm transition-all cursor-pointer"
-        >
-          <svg class="w-3.5 h-3.5 text-brand" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        <button id="tab-orders-btn" type="button"
+          class="relative inline-flex items-center gap-1.5 rounded-full bg-white/95 hover:bg-white text-ink text-xs font-semibold px-3.5 py-1.5 shadow-sm transition-all cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-brand" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"
+            aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
           </svg>
           <span id="header-orders-label">Meus Pedidos</span>
           <span id="active-order-dot" class="hidden w-2 h-2 rounded-full bg-success"></span>
@@ -96,14 +109,11 @@
 
     <!-- Cartão Branco Arredondado Sobreposto + Logo Circular -->
     <div class="relative z-10 max-w-2xl mx-auto px-4 -mt-8">
-      <div class="bg-white rounded-2xl border border-line shadow-[0_6px_24px_-12px_rgba(26,26,26,0.14)] px-4 pt-12 pb-4 text-center">
+      <div
+        class="bg-white rounded-2xl border border-line shadow-[0_6px_24px_-12px_rgba(26,26,26,0.14)] px-4 pt-12 pb-4 text-center">
         <!-- Logo Circular Centralizada na borda superior -->
         <div class="store-logo-ring mx-auto -mt-[86px] mb-3 flex items-center justify-center">
-          <img
-            src="./icon-192.png"
-            alt="Logo La Dolce Brasil"
-            class="w-full h-full object-cover"
-          />
+          <img src="./icon-192.png" alt="Logo La Dolce Brasil" class="w-full h-full object-cover" />
         </div>
 
         <h1 class="text-lg sm:text-xl font-bold text-ink tracking-tight leading-snug">
@@ -114,7 +124,8 @@
         <div class="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-ink-muted">
           <span class="inline-flex items-center gap-1 font-bold text-amber-600">
             <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              <path
+                d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
             </svg>
             5,0
           </span>
@@ -128,38 +139,30 @@
 
         <!-- Seletor Segmentado: Pedir Agora vs Agendar Encomenda -->
         <div class="mt-4 segmented-track grid grid-cols-2 gap-1" role="group" aria-label="Modalidade do pedido">
-          <button
-            type="button"
-            data-order-type="delivery_now"
-            class="mode-option-btn is-active py-2.5 px-2.5 text-center cursor-pointer"
-          >
+          <button type="button" data-order-type="delivery_now"
+            class="mode-option-btn is-active py-2.5 px-2.5 text-center cursor-pointer">
             <span class="block text-xs sm:text-[13px] font-bold leading-tight">Pedir Agora</span>
-            <span class="mode-sub block text-[11px] font-medium text-ink-muted mt-0.5 leading-tight">Pronta Entrega</span>
+            <span class="mode-sub block text-[11px] font-medium text-ink-muted mt-0.5 leading-tight">Pronta
+              Entrega</span>
           </button>
-          <button
-            type="button"
-            data-order-type="scheduled"
-            class="mode-option-btn py-2.5 px-2.5 text-center cursor-pointer"
-          >
+          <button type="button" data-order-type="scheduled"
+            class="mode-option-btn py-2.5 px-2.5 text-center cursor-pointer">
             <span class="block text-xs sm:text-[13px] font-bold leading-tight">Agendar Encomenda</span>
-            <span class="mode-sub block text-[11px] font-medium text-ink-muted mt-0.5 leading-tight">3+ dias · 50% ou 100%</span>
+            <span class="mode-sub block text-[11px] font-medium text-ink-muted mt-0.5 leading-tight">Pagamento
+              antecipado 50%</span>
           </button>
         </div>
 
         <!-- Aviso discreto quando em modo Encomenda Agendada -->
-        <div
-          id="menu-scheduled-banner"
-          class="hidden mt-3 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-left text-xs text-amber-950 leading-relaxed"
-        >
-          <strong class="font-bold">Modo Encomenda Agendada:</strong> produção fresca sob demanda com mínimo de 3 dias de antecedência. Todos os sabores estão liberados e você pode pagar 100% ou 50% de sinal no Pix.
+        <div id="menu-scheduled-banner"
+          class="hidden mt-3 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-left text-xs text-amber-950 leading-relaxed">
+          <strong class="font-bold">Modo Encomenda Agendada:</strong> produção fresca sob demanda com mínimo de 3 dias
+          de antecedência. Todos os sabores estão liberados e você pode pagar 100% ou 50% de sinal no Pix.
         </div>
 
         <!-- Banner discreto se houver pedido ativo no navegador -->
-        <button
-          id="active-order-banner"
-          type="button"
-          class="hidden w-full mt-3 rounded-xl border border-success/30 bg-success/10 hover:bg-success/15 px-3.5 py-2.5 text-left transition-colors cursor-pointer"
-        >
+        <button id="active-order-banner" type="button"
+          class="hidden w-full mt-3 rounded-xl border border-success/30 bg-success/10 hover:bg-success/15 px-3.5 py-2.5 text-left transition-colors cursor-pointer">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="relative flex h-2.5 w-2.5 shrink-0">
@@ -189,47 +192,31 @@
     <div class="max-w-2xl mx-auto px-4 pt-2.5">
       <!-- Campo de busca estilo iFood -->
       <div class="relative">
-        <svg class="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+        <svg class="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none"
+          stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
         </svg>
-        <input
-          id="menu-search-input"
-          type="search"
-          placeholder="Buscar em La Dolce Brasil"
-          autocomplete="off"
-          class="w-full rounded-xl bg-surface border border-transparent focus:border-line focus:bg-white pl-10 pr-9 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none transition-colors"
-        />
-        <button
-          id="clear-search-btn"
-          type="button"
-          aria-label="Limpar busca"
-          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-line hover:bg-[#DFDFDF] text-ink-muted flex items-center justify-center text-xs font-bold cursor-pointer"
-        >
+        <input id="menu-search-input" type="search" placeholder="Buscar em La Dolce Brasil" autocomplete="off"
+          class="w-full rounded-xl bg-surface border border-transparent focus:border-line focus:bg-white pl-10 pr-9 py-2.5 text-sm text-ink placeholder:text-ink-muted focus:outline-none transition-colors" />
+        <button id="clear-search-btn" type="button" aria-label="Limpar busca"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-line hover:bg-[#DFDFDF] text-ink-muted flex items-center justify-center text-xs font-bold cursor-pointer">
           ×
         </button>
       </div>
 
       <!-- Abas horizontais clicáveis -->
       <nav class="mt-2 flex items-center gap-5 overflow-x-auto no-scrollbar" aria-label="Seções do cardápio">
-        <button
-          type="button"
-          data-section-tab="section-highlights"
-          class="section-tab-btn is-active shrink-0 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer"
-        >
+        <button type="button" data-section-tab="section-highlights"
+          class="section-tab-btn is-active shrink-0 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer">
           Destaques
         </button>
-        <button
-          type="button"
-          data-section-tab="section-boxes"
-          class="section-tab-btn shrink-0 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer"
-        >
+        <button type="button" data-section-tab="section-boxes"
+          class="section-tab-btn shrink-0 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer">
           Caixas
         </button>
-        <button
-          type="button"
-          data-section-tab="section-flavors"
-          class="section-tab-btn shrink-0 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer"
-        >
+        <button type="button" data-section-tab="section-flavors"
+          class="section-tab-btn shrink-0 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer">
           Sabores
         </button>
       </nav>
@@ -247,19 +234,13 @@
     <div id="menu-section" class="space-y-7">
 
       <!-- Estado vazio da busca -->
-      <div
-        id="search-empty-state"
-        class="hidden rounded-2xl bg-surface border border-line p-8 text-center space-y-2"
-      >
+      <div id="search-empty-state" class="hidden rounded-2xl bg-surface border border-line p-8 text-center space-y-2">
         <p class="text-sm font-bold text-ink">Nenhum item encontrado</p>
         <p class="text-xs text-ink-muted">
           Tente buscar por outro nome de caixa ou sabor.
         </p>
-        <button
-          id="reset-search-btn"
-          type="button"
-          class="mt-1 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold px-4 py-2 cursor-pointer"
-        >
+        <button id="reset-search-btn" type="button"
+          class="mt-1 inline-flex items-center rounded-xl bg-brand text-white text-xs font-semibold px-4 py-2 cursor-pointer">
           Ver todo o cardápio
         </button>
       </div>
@@ -273,11 +254,8 @@
           <span class="text-xs font-medium text-ink-muted">Mais pedidos</span>
         </div>
 
-        <div
-          id="highlights-carousel"
-          class="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4"
-          aria-label="Produtos em destaque"
-        >
+        <div id="highlights-carousel" class="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4"
+          aria-label="Produtos em destaque">
           <!-- Cards verticais compactos injetados pelo JS -->
         </div>
       </section>
@@ -341,11 +319,8 @@
             Consulte o status em tempo real pelo seu WhatsApp
           </p>
         </div>
-        <button
-          id="tab-menu-btn"
-          type="button"
-          class="shrink-0 inline-flex items-center gap-1 rounded-xl bg-surface hover:bg-line border border-line text-xs font-semibold text-ink px-3.5 py-2 transition-colors cursor-pointer"
-        >
+        <button id="tab-menu-btn" type="button"
+          class="shrink-0 inline-flex items-center gap-1 rounded-xl bg-surface hover:bg-line border border-line text-xs font-semibold text-ink px-3.5 py-2 transition-colors cursor-pointer">
           ← Voltar à loja
         </button>
       </div>
@@ -357,18 +332,10 @@
             Seu WhatsApp (com DDD)
           </label>
           <div class="flex gap-2">
-            <input
-              id="lookup-whatsapp-input"
-              type="tel"
-              inputmode="tel"
-              placeholder="(21) 99999-9999"
-              class="field-input flex-1 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/60"
-            />
-            <button
-              id="lookup-orders-btn"
-              type="submit"
-              class="shrink-0 rounded-xl bg-action hover:bg-action-hover text-white text-sm font-semibold px-4 py-2.5 transition-colors cursor-pointer"
-            >
+            <input id="lookup-whatsapp-input" type="tel" inputmode="tel" placeholder="(21) 99999-9999"
+              class="field-input flex-1 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/60" />
+            <button id="lookup-orders-btn" type="submit"
+              class="shrink-0 rounded-xl bg-action hover:bg-action-hover text-white text-sm font-semibold px-4 py-2.5 transition-colors cursor-pointer">
               Buscar
             </button>
           </div>
@@ -381,11 +348,8 @@
       <!-- Barra de atualização -->
       <div id="orders-refresh-row" class="hidden flex items-center justify-between text-xs text-ink-muted px-1">
         <span id="orders-count-label">Seus pedidos recentes</span>
-        <button
-          id="refresh-orders-btn"
-          type="button"
-          class="font-semibold text-action hover:underline underline-offset-2 cursor-pointer"
-        >
+        <button id="refresh-orders-btn" type="button"
+          class="font-semibold text-action hover:underline underline-offset-2 cursor-pointer">
           Atualizar status
         </button>
       </div>
@@ -399,7 +363,8 @@
       <p class="font-bold text-brand tracking-wide">La Dolce Brasil</p>
       <p>
         Dúvidas sobre sabores ou encomendas?
-        <a id="footer-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" class="font-semibold text-action underline underline-offset-2">
+        <a id="footer-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="font-semibold text-action underline underline-offset-2">
           Fale no WhatsApp
         </a>
       </p>
@@ -412,21 +377,18 @@
   <!-- ===================================================================== -->
   <!-- 4. BARRA FLUTUANTE DA SACOLA NA BASE DA VITRINE                       -->
   <!-- ===================================================================== -->
-  <div
-    id="floating-cart-bar"
+  <div id="floating-cart-bar"
     class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-line shadow-[0_-8px_24px_-12px_rgba(26,26,26,0.18)] px-4 pt-3 pb-[calc(0.85rem+env(safe-area-inset-bottom))] translate-y-full opacity-0 pointer-events-none transition-all duration-300 ease-out"
-    aria-live="polite"
-  >
+    aria-live="polite">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="relative w-10 h-10 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
           </svg>
-          <span
-            id="cart-count-badge"
-            class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-action text-white text-[11px] font-bold flex items-center justify-center tabular-nums"
-          >
+          <span id="cart-count-badge"
+            class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-action text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
             0
           </span>
         </div>
@@ -442,11 +404,8 @@
         </div>
       </div>
 
-      <button
-        id="open-checkout-btn"
-        type="button"
-        class="shrink-0 rounded-xl bg-action hover:bg-action-hover active:scale-[0.98] text-white text-sm font-bold px-5 py-3 shadow-sm transition-all cursor-pointer"
-      >
+      <button id="open-checkout-btn" type="button"
+        class="shrink-0 rounded-xl bg-action hover:bg-action-hover active:scale-[0.98] text-white text-sm font-bold px-5 py-3 shadow-sm transition-all cursor-pointer">
         Ver sacola
       </button>
     </div>
@@ -455,14 +414,11 @@
   <!-- ===================================================================== -->
   <!-- 5. TELA / MODAL DE ESCOLHA DE SABORES (ESTILO MONTAGEM DE ITEM IFOOD) -->
   <!-- ===================================================================== -->
-  <div
-    id="flavor-modal-backdrop"
+  <div id="flavor-modal-backdrop"
     class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/55 backdrop-blur-[2px] sm:p-4"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="flavor-modal-title"
-  >
-    <div class="w-full sm:max-w-lg h-[94dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl overflow-hidden">
+    role="dialog" aria-modal="true" aria-labelledby="flavor-modal-title">
+    <div
+      class="w-full sm:max-w-lg h-[94dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl overflow-hidden">
       <!-- Área rolável completa: Hero do produto + Sabores + Observação -->
       <div id="flavor-modal-scroll" class="flex-1 overflow-y-auto overscroll-contain">
         <!-- Foto/Arte do produto no topo + botão fechar flutuante -->
@@ -470,12 +426,8 @@
           <div id="flavor-modal-hero" class="w-full h-44 sm:h-48 product-art-bg flex items-center justify-center">
             <!-- Arte/foto injetada pelo JS -->
           </div>
-          <button
-            id="close-flavor-modal-btn"
-            type="button"
-            aria-label="Fechar montagem do item"
-            class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center text-ink transition-colors cursor-pointer"
-          >
+          <button id="close-flavor-modal-btn" type="button" aria-label="Fechar montagem do item"
+            class="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-md flex items-center justify-center text-ink transition-colors cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -497,7 +449,8 @@
         </div>
 
         <!-- Cabeçalho fixo do bloco de sabores: Obrigatório -> Concluído -->
-        <div class="sticky top-0 z-10 bg-surface border-b border-line px-4 py-3 flex items-center justify-between gap-3">
+        <div
+          class="sticky top-0 z-10 bg-surface border-b border-line px-4 py-3 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <h4 class="text-sm font-bold text-ink leading-tight">
               Escolha os sabores
@@ -506,20 +459,15 @@
               <span id="flavor-progress-label" class="text-xs text-ink-muted tabular-nums">
                 Escolha 0 unidades (0 de 0)
               </span>
-              <button
-                id="clear-flavors-btn"
-                type="button"
-                class="hidden text-[11px] font-semibold text-action hover:underline underline-offset-2 cursor-pointer"
-              >
+              <button id="clear-flavors-btn" type="button"
+                class="hidden text-[11px] font-semibold text-action hover:underline underline-offset-2 cursor-pointer">
                 Limpar
               </button>
             </div>
           </div>
 
-          <span
-            id="flavor-required-badge"
-            class="shrink-0 inline-flex items-center gap-1 rounded-md bg-[#1A1A1A] text-white text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 transition-colors"
-          >
+          <span id="flavor-required-badge"
+            class="shrink-0 inline-flex items-center gap-1 rounded-md bg-[#1A1A1A] text-white text-[11px] font-bold uppercase tracking-wide px-2.5 py-1 transition-colors">
             Obrigatório
           </span>
         </div>
@@ -533,8 +481,10 @@
         <div class="px-4 py-4 border-t border-line bg-white">
           <div class="flex items-center justify-between mb-1.5">
             <label for="flavor-note-input" class="text-xs font-bold text-ink flex items-center gap-1.5">
-              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.4-2.4A2 2 0 017.8 17H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              <svg class="w-4 h-4 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.8"
+                viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M8 10h8M8 14h5m-9 6l2.4-2.4A2 2 0 017.8 17H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
               </svg>
               Alguma observação?
             </label>
@@ -542,46 +492,31 @@
               0/140
             </span>
           </div>
-          <textarea
-            id="flavor-note-input"
-            rows="2"
-            maxlength="140"
+          <textarea id="flavor-note-input" rows="2" maxlength="140"
             placeholder="Ex: Embrulhar para presente, recado especial..."
-            class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 resize-none"
-          ></textarea>
+            class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/70 resize-none"></textarea>
         </div>
       </div>
 
       <!-- Barra inferior fixa: Quantidade (- 1 +) à esquerda e Botão Adicionar R$ XX,XX à direita -->
-      <div class="shrink-0 bg-white border-t border-line px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center gap-3">
+      <div
+        class="shrink-0 bg-white border-t border-line px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center gap-3">
         <div class="inline-flex items-center gap-1 rounded-xl border border-line bg-white p-1 shrink-0">
-          <button
-            id="flavor-box-dec"
-            type="button"
-            aria-label="Diminuir quantidade de caixas"
-            class="stepper-btn text-action hover:bg-surface disabled:text-ink-muted/40 font-bold text-lg cursor-pointer"
-          >
+          <button id="flavor-box-dec" type="button" aria-label="Diminuir quantidade de caixas"
+            class="stepper-btn text-action hover:bg-surface disabled:text-ink-muted/40 font-bold text-lg cursor-pointer">
             −
           </button>
           <span id="flavor-box-qty" class="min-w-[26px] text-center text-sm font-bold text-ink tabular-nums">
             1
           </span>
-          <button
-            id="flavor-box-inc"
-            type="button"
-            aria-label="Aumentar quantidade de caixas"
-            class="stepper-btn text-action hover:bg-surface disabled:text-ink-muted/40 font-bold text-lg cursor-pointer"
-          >
+          <button id="flavor-box-inc" type="button" aria-label="Aumentar quantidade de caixas"
+            class="stepper-btn text-action hover:bg-surface disabled:text-ink-muted/40 font-bold text-lg cursor-pointer">
             +
           </button>
         </div>
 
-        <button
-          id="confirm-flavors-btn"
-          type="button"
-          disabled
-          class="flex-1 flex items-center justify-between gap-2 rounded-xl bg-action hover:bg-action-hover disabled:bg-[#E5E5E5] disabled:text-[#9E9E9E] disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 px-4 transition-all cursor-pointer"
-        >
+        <button id="confirm-flavors-btn" type="button" disabled
+          class="flex-1 flex items-center justify-between gap-2 rounded-xl bg-action hover:bg-action-hover disabled:bg-[#E5E5E5] disabled:text-[#9E9E9E] disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 px-4 transition-all cursor-pointer">
           <span id="confirm-flavors-label">Adicionar</span>
           <span id="confirm-flavors-price" class="tabular-nums">R$ 0,00</span>
         </button>
@@ -592,27 +527,16 @@
   <!-- ===================================================================== -->
   <!-- 6. TELA / GAVETA DA SACOLA E CHECKOUT COMPLETO                        -->
   <!-- ===================================================================== -->
-  <div
-    id="checkout-drawer-backdrop"
+  <div id="checkout-drawer-backdrop"
     class="fixed inset-0 z-40 hidden bg-black/50 backdrop-blur-[2px] transition-opacity duration-200 opacity-0"
-    aria-hidden="true"
-  ></div>
+    aria-hidden="true"></div>
 
-  <aside
-    id="checkout-drawer"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="checkout-title"
-    class="fixed inset-x-0 bottom-0 sm:inset-0 sm:m-auto z-50 hidden w-full sm:max-w-lg h-[95dvh] sm:h-fit sm:max-h-[92dvh] flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl overflow-hidden transition-transform duration-300 ease-out translate-y-full sm:translate-y-4 sm:opacity-0"
-  >
+  <aside id="checkout-drawer" role="dialog" aria-modal="true" aria-labelledby="checkout-title"
+    class="fixed inset-x-0 bottom-0 sm:inset-0 sm:m-auto z-50 hidden w-full sm:max-w-lg h-[95dvh] sm:h-fit sm:max-h-[92dvh] flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl overflow-hidden transition-transform duration-300 ease-out translate-y-full sm:translate-y-4 sm:opacity-0">
     <!-- Cabeçalho fixo da Sacola -->
     <div class="shrink-0 bg-white border-b border-line px-4 py-3.5 flex items-center justify-between gap-2">
-      <button
-        id="close-checkout-btn"
-        type="button"
-        aria-label="Voltar ao cardápio"
-        class="w-9 h-9 rounded-full hover:bg-surface flex items-center justify-center text-ink transition-colors cursor-pointer"
-      >
+      <button id="close-checkout-btn" type="button" aria-label="Voltar ao cardápio"
+        class="w-9 h-9 rounded-full hover:bg-surface flex items-center justify-center text-ink transition-colors cursor-pointer">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
         </svg>
@@ -622,11 +546,8 @@
         Sacola
       </h3>
 
-      <button
-        id="clear-cart-btn"
-        type="button"
-        class="text-xs font-semibold text-action hover:underline underline-offset-2 px-2 py-1 cursor-pointer"
-      >
+      <button id="clear-cart-btn" type="button"
+        class="text-xs font-semibold text-action hover:underline underline-offset-2 px-2 py-1 cursor-pointer">
         Limpar
       </button>
     </div>
@@ -642,13 +563,11 @@
             <span id="drawer-items-count" class="text-xs text-ink-muted"></span>
           </div>
 
-          <div id="drawer-cart-items" class="divide-y divide-line rounded-2xl border border-line bg-white overflow-hidden"></div>
+          <div id="drawer-cart-items"
+            class="divide-y divide-line rounded-2xl border border-line bg-white overflow-hidden"></div>
 
-          <button
-            id="add-more-items-btn"
-            type="button"
-            class="mt-3 w-full rounded-xl border border-line bg-surface hover:bg-line/70 py-2.5 text-xs font-bold text-action transition-colors cursor-pointer"
-          >
+          <button id="add-more-items-btn" type="button"
+            class="mt-3 w-full rounded-xl border border-line bg-surface hover:bg-line/70 py-2.5 text-xs font-bold text-action transition-colors cursor-pointer">
             + Adicionar mais itens
           </button>
         </section>
@@ -658,45 +577,33 @@
         <!-- B. MODALIDADE (PRONTA ENTREGA vs ENCOMENDA) -->
         <section class="space-y-3">
           <h4 class="text-sm font-bold text-ink">Quando você deseja receber?</h4>
-          <div class="segmented-track grid grid-cols-2 gap-1" role="radiogroup" aria-label="Modalidade do pedido no checkout">
-            <button
-              type="button"
-              data-order-type="delivery_now"
-              class="mode-option-btn is-active py-2.5 px-2.5 text-center cursor-pointer"
-            >
+          <div class="segmented-track grid grid-cols-2 gap-1" role="radiogroup"
+            aria-label="Modalidade do pedido no checkout">
+            <button type="button" data-order-type="delivery_now"
+              class="mode-option-btn is-active py-2.5 px-2.5 text-center cursor-pointer">
               <span class="block text-xs font-bold leading-tight">Pedir Agora</span>
-              <span class="mode-sub block text-[11px] font-medium text-ink-muted mt-0.5 leading-tight">Pronta Entrega</span>
+              <span class="mode-sub block text-[11px] font-medium text-ink-muted mt-0.5 leading-tight">Pronta
+                Entrega</span>
             </button>
-            <button
-              type="button"
-              data-order-type="scheduled"
-              class="mode-option-btn py-2.5 px-2.5 text-center cursor-pointer"
-            >
+            <button type="button" data-order-type="scheduled"
+              class="mode-option-btn py-2.5 px-2.5 text-center cursor-pointer">
               <span class="block text-xs font-bold leading-tight">Agendar Encomenda</span>
               <span class="mode-sub block text-[11px] font-medium text-ink-muted mt-0.5 leading-tight">3+ dias</span>
             </button>
           </div>
 
           <!-- Aviso de estoque ao voltar para Pronta Entrega -->
-          <div
-            id="stock-switch-warning"
-            class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950 space-y-2"
-          >
+          <div id="stock-switch-warning"
+            class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-xs text-amber-950 space-y-2">
             <p id="stock-switch-warning-text" class="leading-snug font-medium"></p>
-            <button
-              id="switch-back-scheduled-btn"
-              type="button"
-              class="inline-flex items-center gap-1 rounded-lg bg-brand text-white text-[11px] font-semibold px-3 py-1.5 cursor-pointer"
-            >
+            <button id="switch-back-scheduled-btn" type="button"
+              class="inline-flex items-center gap-1 rounded-lg bg-brand text-white text-[11px] font-semibold px-3 py-1.5 cursor-pointer">
               Manter como Encomenda Agendada
             </button>
           </div>
 
           <!-- Data e Horário da Encomenda Agendada -->
-          <div
-            id="scheduled-fields-section"
-            class="hidden rounded-2xl bg-surface border border-line p-4 space-y-3"
-          >
+          <div id="scheduled-fields-section" class="hidden rounded-2xl bg-surface border border-line p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <h5 class="text-xs font-bold text-ink">Data e Horário da Encomenda</h5>
@@ -712,12 +619,8 @@
                 <label for="input-scheduled-date" class="block text-xs font-semibold text-ink mb-1">
                   Data de entrega/retirada <span class="text-action">*</span>
                 </label>
-                <input
-                  id="input-scheduled-date"
-                  name="scheduled_date"
-                  type="date"
-                  class="field-input w-full px-3 py-2.5 text-sm text-ink"
-                />
+                <input id="input-scheduled-date" name="scheduled_date" type="date"
+                  class="field-input w-full px-3 py-2.5 text-sm text-ink" />
                 <p id="scheduled-min-date-hint" class="text-[11px] text-ink-muted mt-1">
                   Disponível a partir de 3 dias de antecedência.
                 </p>
@@ -727,11 +630,8 @@
                 <label for="input-scheduled-slot" class="block text-xs font-semibold text-ink mb-1">
                   Período / Horário <span class="text-action">*</span>
                 </label>
-                <select
-                  id="input-scheduled-slot"
-                  name="scheduled_time_slot"
-                  class="field-input w-full px-3 py-2.5 text-sm text-ink"
-                >
+                <select id="input-scheduled-slot" name="scheduled_time_slot"
+                  class="field-input w-full px-3 py-2.5 text-sm text-ink">
                   <option value="Manhã (09h às 12h)">Manhã (09h às 12h)</option>
                   <option value="Tarde (13h às 17h)" selected>Tarde (13h às 17h)</option>
                   <option value="Noite (18h às 21h)">Noite (18h às 21h)</option>
@@ -744,11 +644,8 @@
               <label for="input-scheduled-custom-time" class="block text-xs font-semibold text-ink mb-1">
                 Informe o horário aproximado <span class="text-action">*</span>
               </label>
-              <input
-                id="input-scheduled-custom-time"
-                type="time"
-                class="field-input w-full px-3 py-2.5 text-sm text-ink"
-              />
+              <input id="input-scheduled-custom-time" type="time"
+                class="field-input w-full px-3 py-2.5 text-sm text-ink" />
             </div>
           </div>
         </section>
@@ -760,11 +657,10 @@
           <h4 class="text-sm font-bold text-ink">Entrega ou Retirada</h4>
           <div id="delivery-zones-container" class="space-y-2"></div>
 
-          <div
-            id="freight-arrange-notice"
-            class="hidden rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed"
-          >
-            <strong class="font-bold">Frete a combinar:</strong> O valor da entrega será combinado via WhatsApp conforme sua região. O Pix considera apenas o valor dos produtos.
+          <div id="freight-arrange-notice"
+            class="hidden rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950 leading-relaxed">
+            <strong class="font-bold">Frete a combinar:</strong> O valor da entrega será combinado via WhatsApp conforme
+            sua região. O Pix considera apenas o valor dos produtos.
           </div>
 
           <!-- Campos livres de endereço (exigidos sempre que não for Retirada no Local) -->
@@ -775,14 +671,9 @@
               <label for="input-neighborhood" class="block text-xs font-semibold text-ink mb-1">
                 Bairro / Cidade <span class="text-action">*</span>
               </label>
-              <input
-                id="input-neighborhood"
-                name="delivery_zone"
-                type="text"
-                placeholder="Ex: Informe seu bairro e cidade"
-                required
-                class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
-              />
+              <input id="input-neighborhood" name="delivery_zone" type="text"
+                placeholder="Ex: Informe seu bairro e cidade" required
+                class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65" />
             </div>
 
             <div class="grid grid-cols-3 gap-2.5">
@@ -790,30 +681,17 @@
                 <label for="input-street" class="block text-xs font-semibold text-ink mb-1">
                   Rua / Avenida <span class="text-action">*</span>
                 </label>
-                <input
-                  id="input-street"
-                  name="street"
-                  type="text"
-                  autocomplete="street-address"
-                  placeholder="Ex: Rua das Flores"
-                  required
-                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
-                />
+                <input id="input-street" name="street" type="text" autocomplete="street-address"
+                  placeholder="Ex: Rua das Flores" required
+                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65" />
               </div>
 
               <div class="col-span-1">
                 <label for="input-number" class="block text-xs font-semibold text-ink mb-1">
                   Número <span class="text-action">*</span>
                 </label>
-                <input
-                  id="input-number"
-                  name="number"
-                  type="text"
-                  inputmode="text"
-                  placeholder="Ex: 142"
-                  required
-                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
-                />
+                <input id="input-number" name="number" type="text" inputmode="text" placeholder="Ex: 142" required
+                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65" />
               </div>
             </div>
 
@@ -822,26 +700,16 @@
                 <label for="input-complement" class="block text-xs font-semibold text-ink mb-1">
                   Complemento
                 </label>
-                <input
-                  id="input-complement"
-                  name="complement"
-                  type="text"
-                  placeholder="Ex: Apto 201, Bloco B"
-                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
-                />
+                <input id="input-complement" name="complement" type="text" placeholder="Ex: Apto 201, Bloco B"
+                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65" />
               </div>
 
               <div>
                 <label for="input-reference" class="block text-xs font-semibold text-ink mb-1">
                   Ponto de Referência
                 </label>
-                <input
-                  id="input-reference"
-                  name="reference"
-                  type="text"
-                  placeholder="Ex: Em frente à padaria"
-                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
-                />
+                <input id="input-reference" name="reference" type="text" placeholder="Ex: Em frente à padaria"
+                  class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65" />
               </div>
             </div>
           </div>
@@ -858,31 +726,18 @@
               <label for="input-name" class="block text-xs font-semibold text-ink mb-1">
                 Nome completo <span class="text-action">*</span>
               </label>
-              <input
-                id="input-name"
-                name="customer_name"
-                type="text"
-                autocomplete="name"
-                placeholder="Ex: Maria Clara Silva"
-                required
-                class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
-              />
+              <input id="input-name" name="customer_name" type="text" autocomplete="name"
+                placeholder="Ex: Maria Clara Silva" required
+                class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65" />
             </div>
 
             <div>
               <label for="input-whatsapp" class="block text-xs font-semibold text-ink mb-1">
                 WhatsApp (com DDD) <span class="text-action">*</span>
               </label>
-              <input
-                id="input-whatsapp"
-                name="customer_whatsapp"
-                type="tel"
-                inputmode="tel"
-                autocomplete="tel"
-                placeholder="(21) 99999-9999"
-                required
-                class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65"
-              />
+              <input id="input-whatsapp" name="customer_whatsapp" type="tel" inputmode="tel" autocomplete="tel"
+                placeholder="(21) 99999-9999" required
+                class="field-input w-full px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted/65" />
             </div>
           </div>
         </section>
@@ -895,13 +750,8 @@
           <div id="payment-plan-container" class="space-y-2">
             <label class="zone-option is-selected flex items-start justify-between gap-3 px-3.5 py-3 cursor-pointer">
               <div class="flex items-start gap-2.5 min-w-0">
-                <input
-                  type="radio"
-                  name="payment_plan"
-                  value="full"
-                  checked
-                  class="w-4 h-4 mt-0.5 accent-[#4D1E11] shrink-0"
-                />
+                <input type="radio" name="payment_plan" value="full" checked
+                  class="w-4 h-4 mt-0.5 accent-[#4D1E11] shrink-0" />
                 <div class="min-w-0">
                   <span class="block text-xs sm:text-sm font-bold text-ink leading-tight">
                     Pagar 100% agora no Pix
@@ -918,12 +768,8 @@
 
             <label class="zone-option flex items-start justify-between gap-3 px-3.5 py-3 cursor-pointer">
               <div class="flex items-start gap-2.5 min-w-0">
-                <input
-                  type="radio"
-                  name="payment_plan"
-                  value="deposit_50"
-                  class="w-4 h-4 mt-0.5 accent-[#4D1E11] shrink-0"
-                />
+                <input type="radio" name="payment_plan" value="deposit_50"
+                  class="w-4 h-4 mt-0.5 accent-[#4D1E11] shrink-0" />
                 <div class="min-w-0">
                   <span class="block text-xs sm:text-sm font-bold text-ink leading-tight">
                     Pagar 50% de sinal agora no Pix + 50% na entrega
@@ -952,7 +798,8 @@
             <span>Taxa de entrega</span>
             <span id="summary-delivery" class="font-semibold text-success tabular-nums">Grátis</span>
           </div>
-          <div id="summary-order-total-row" class="hidden flex items-center justify-between text-ink-muted pt-1.5 border-t border-line">
+          <div id="summary-order-total-row"
+            class="hidden flex items-center justify-between text-ink-muted pt-1.5 border-t border-line">
             <span>Valor total da encomenda</span>
             <span id="summary-order-total" class="font-bold text-ink tabular-nums">R$ 0,00</span>
           </div>
@@ -960,22 +807,22 @@
             <span id="summary-pix-label" class="font-bold text-ink">Total a pagar agora no Pix</span>
             <span id="summary-total" class="font-bold text-ink tabular-nums">R$ 0,00</span>
           </div>
-          <div id="summary-remaining-row" class="hidden flex items-center justify-between text-xs text-action font-semibold">
+          <div id="summary-remaining-row"
+            class="hidden flex items-center justify-between text-xs text-action font-semibold">
             <span id="summary-remaining-label">Restante na entrega (50%)</span>
             <span id="summary-remaining" class="tabular-nums">R$ 0,00</span>
           </div>
         </section>
 
-        <div
-          id="checkout-error"
-          role="alert"
-          class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800"
-        ></div>
+        <div id="checkout-error" role="alert"
+          class="hidden rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-800">
+        </div>
       </form>
     </div>
 
     <!-- Barra Fixa Final da Sacola: Valor a pagar agora à esquerda + Botão Gerar Pix à direita -->
-    <div class="shrink-0 bg-white border-t border-line px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
+    <div
+      class="shrink-0 bg-white border-t border-line px-4 pt-3 pb-[calc(0.9rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3">
       <div class="min-w-0 leading-tight">
         <span id="footer-pay-now-label" class="block text-[11px] text-ink-muted truncate">
           Total no Pix
@@ -985,12 +832,8 @@
         </span>
       </div>
 
-      <button
-        id="submit-order-btn"
-        type="submit"
-        form="checkout-form"
-        class="shrink-0 min-w-[168px] flex items-center justify-center gap-2 rounded-xl bg-action hover:bg-action-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 px-5 shadow-sm transition-all cursor-pointer"
-      >
+      <button id="submit-order-btn" type="submit" form="checkout-form"
+        class="shrink-0 min-w-[168px] flex items-center justify-center gap-2 rounded-xl bg-action hover:bg-action-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm py-3.5 px-5 shadow-sm transition-all cursor-pointer">
         <span id="submit-btn-text">Gerar Pix</span>
       </button>
     </div>
@@ -999,17 +842,14 @@
   <!-- ===================================================================== -->
   <!-- 7. MODAL DE PAGAMENTO PIX & CONFIRMAÇÃO EM TEMPO REAL                 -->
   <!-- ===================================================================== -->
-  <div
-    id="pix-modal-backdrop"
-    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-[3px] p-4"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="pix-modal-title"
-  >
+  <div id="pix-modal-backdrop"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-[3px] p-4" role="dialog"
+    aria-modal="true" aria-labelledby="pix-modal-title">
     <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
       <div class="flex items-center justify-between px-5 py-4 border-b border-line">
         <div class="flex items-center gap-2.5">
-          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-brand/10 text-brand font-bold text-xs">
+          <span
+            class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-brand/10 text-brand font-bold text-xs">
             PIX
           </span>
           <div>
@@ -1019,12 +859,8 @@
             <p id="pix-order-short-id" class="text-[11px] text-ink-muted">Pedido #—</p>
           </div>
         </div>
-        <button
-          id="close-pix-modal-btn"
-          type="button"
-          aria-label="Fechar janela do Pix"
-          class="w-9 h-9 rounded-full bg-surface hover:bg-line flex items-center justify-center text-ink transition-colors cursor-pointer"
-        >
+        <button id="close-pix-modal-btn" type="button" aria-label="Fechar janela do Pix"
+          class="w-9 h-9 rounded-full bg-surface hover:bg-line flex items-center justify-center text-ink transition-colors cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -1034,13 +870,16 @@
       <div class="overflow-y-auto px-5 py-5">
         <!-- ESTADO 1: AGUARDANDO PIX -->
         <div id="pix-pending-view" class="text-center space-y-4">
-          <div id="pix-scheduled-info" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left text-xs text-amber-950 space-y-0.5">
+          <div id="pix-scheduled-info"
+            class="hidden rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left text-xs text-amber-950 space-y-0.5">
             <p id="pix-scheduled-date-line" class="font-bold">Encomenda agendada</p>
             <p id="pix-scheduled-balance-line" class="text-[11px] text-amber-900"></p>
           </div>
 
-          <div id="pix-freight-info" class="hidden rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-left text-xs text-amber-950 leading-relaxed">
-            <strong class="font-bold">Frete a combinar:</strong> O valor da entrega será combinado via WhatsApp conforme sua região. Este Pix corresponde apenas aos produtos.
+          <div id="pix-freight-info"
+            class="hidden rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-left text-xs text-amber-950 leading-relaxed">
+            <strong class="font-bold">Frete a combinar:</strong> O valor da entrega será combinado via WhatsApp conforme
+            sua região. Este Pix corresponde apenas aos produtos.
           </div>
 
           <div>
@@ -1048,7 +887,8 @@
             <p id="pix-amount-text" class="text-2xl font-bold text-brand tabular-nums mt-0.5">R$ 0,00</p>
           </div>
 
-          <div class="inline-flex items-center gap-2 rounded-full bg-surface border border-line px-3.5 py-1.5 text-xs text-ink">
+          <div
+            class="inline-flex items-center gap-2 rounded-full bg-surface border border-line px-3.5 py-1.5 text-xs text-ink">
             <span class="relative flex h-2.5 w-2.5">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
@@ -1058,12 +898,8 @@
           </div>
 
           <div class="mx-auto w-56 h-56 rounded-2xl bg-surface border border-line p-3 flex items-center justify-center">
-            <img
-              id="pix-qr-image"
-              src=""
-              alt="QR Code Pix para pagamento do pedido La Dolce Brasil"
-              class="w-full h-full object-contain rounded-lg"
-            />
+            <img id="pix-qr-image" src="" alt="QR Code Pix para pagamento do pedido La Dolce Brasil"
+              class="w-full h-full object-contain rounded-lg" />
           </div>
 
           <p class="text-xs text-ink-muted leading-relaxed">
@@ -1078,11 +914,8 @@
               <p id="pix-code-preview" class="font-mono text-[11px] text-ink truncate select-all"></p>
             </div>
 
-            <button
-              id="copy-pix-btn"
-              type="button"
-              class="w-full flex items-center justify-center gap-2 rounded-xl bg-action hover:bg-action-hover active:scale-[0.99] text-white font-bold text-sm py-3.5 px-4 shadow-sm transition-all cursor-pointer"
-            >
+            <button id="copy-pix-btn" type="button"
+              class="w-full flex items-center justify-center gap-2 rounded-xl bg-action hover:bg-action-hover active:scale-[0.99] text-white font-bold text-sm py-3.5 px-4 shadow-sm transition-all cursor-pointer">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -1092,11 +925,8 @@
           </div>
 
           <div class="pt-1">
-            <button
-              id="manual-check-btn"
-              type="button"
-              class="text-xs font-semibold text-ink-muted hover:text-ink underline underline-offset-2 transition-colors cursor-pointer"
-            >
+            <button id="manual-check-btn" type="button"
+              class="text-xs font-semibold text-ink-muted hover:text-ink underline underline-offset-2 transition-colors cursor-pointer">
               Já paguei — verificar agora
             </button>
             <p class="text-[11px] text-ink-muted/80 mt-1">
@@ -1107,7 +937,8 @@
 
         <!-- ESTADO 2: PEDIDO PAGO -->
         <div id="pix-paid-view" class="hidden text-center space-y-5 py-2">
-          <div class="mx-auto w-16 h-16 rounded-full bg-success/15 text-success flex items-center justify-center success-pop">
+          <div
+            class="mx-auto w-16 h-16 rounded-full bg-success/15 text-success flex items-center justify-center success-pop">
             <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
             </svg>
@@ -1142,29 +973,18 @@
           </div>
 
           <div class="space-y-2.5 pt-1">
-            <button
-              id="track-my-orders-btn"
-              type="button"
-              class="w-full rounded-xl bg-brand hover:bg-brand-dark text-white font-bold text-sm py-3.5 px-4 shadow-sm transition-colors cursor-pointer"
-            >
+            <button id="track-my-orders-btn" type="button"
+              class="w-full rounded-xl bg-brand hover:bg-brand-dark text-white font-bold text-sm py-3.5 px-4 shadow-sm transition-colors cursor-pointer">
               Acompanhar em Meus Pedidos
             </button>
 
-            <a
-              id="paid-whatsapp-btn"
-              href="#"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-success hover:opacity-95 text-white font-bold text-sm py-3.5 px-4 shadow-sm transition-opacity"
-            >
+            <a id="paid-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer"
+              class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-success hover:opacity-95 text-white font-bold text-sm py-3.5 px-4 shadow-sm transition-opacity">
               Acompanhar pelo WhatsApp
             </a>
 
-            <button
-              id="new-order-btn"
-              type="button"
-              class="w-full rounded-xl border border-line bg-surface hover:bg-line/70 text-ink font-semibold text-sm py-3 px-4 transition-colors cursor-pointer"
-            >
+            <button id="new-order-btn" type="button"
+              class="w-full rounded-xl border border-line bg-surface hover:bg-line/70 text-ink font-semibold text-sm py-3 px-4 transition-colors cursor-pointer">
               Voltar ao cardápio
             </button>
           </div>
@@ -1174,7 +994,8 @@
         <div id="pix-expired-view" class="hidden text-center space-y-4 py-4">
           <div class="mx-auto w-14 h-14 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
             <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
           <div>
@@ -1185,11 +1006,8 @@
               Nenhum valor foi cobrado. Você pode voltar à sacola e gerar um novo Pix agora mesmo.
             </p>
           </div>
-          <button
-            id="retry-pix-btn"
-            type="button"
-            class="w-full rounded-xl bg-action hover:bg-action-hover text-white font-bold text-sm py-3.5 px-4 transition-colors cursor-pointer"
-          >
+          <button id="retry-pix-btn" type="button"
+            class="w-full rounded-xl bg-action hover:bg-action-hover text-white font-bold text-sm py-3.5 px-4 transition-colors cursor-pointer">
             Voltar à sacola e gerar novo Pix
           </button>
         </div>
@@ -1198,13 +1016,11 @@
   </div>
 
   <!-- Toast discreto -->
-  <div
-    id="toast"
-    role="status"
-    aria-live="polite"
-    class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 rounded-full bg-ink text-white text-xs font-semibold px-4 py-2.5 shadow-lg text-center max-w-[90vw]"
-  ></div>
+  <div id="toast" role="status" aria-live="polite"
+    class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 rounded-full bg-ink text-white text-xs font-semibold px-4 py-2.5 shadow-lg text-center max-w-[90vw]">
+  </div>
 
   <script src="./js/app.js"></script>
 </body>
+
 </html>
